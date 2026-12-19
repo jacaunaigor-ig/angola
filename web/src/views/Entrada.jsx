@@ -65,7 +65,7 @@ export default function Entrada({ onEntrar, onConsulta, onFilme }) {
             Credenciais de demonstração
           </button>
           {onFilme && (
-            <button className="primary entrada-filme" type="button" onClick={onFilme}>
+            <button className="ghost entrada-filme" type="button" onClick={onFilme}>
               Reproduzir demonstração
             </button>
           )}

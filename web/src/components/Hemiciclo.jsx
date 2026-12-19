@@ -67,9 +67,9 @@ export default function Hemiciclo({
   const restante = Math.max(0, TOTAL_ASSENTOS - mpla - unita - outros);
   return (
     <figure className="hemiciclo" aria-label={titulo}>
-      <svg viewBox="0 0 840 320" role="img">
+      <svg viewBox="0 -34 840 354" role="img">
         <title>{titulo}</title>
-        <text x="420" y="28" textAnchor="middle" className="hemiciclo-titulo">
+        <text x="420" y="-10" textAnchor="middle" className="hemiciclo-titulo">
           {titulo}
         </text>
         {assentos.map((s) => (
@@ -88,8 +88,11 @@ export default function Hemiciclo({
             </title>
           </circle>
         ))}
-        <text x="420" y="268" textAnchor="middle" className="hemiciclo-maioria">
-          Maioria absoluta · 111
+        <text x="420" y="236" textAnchor="middle" className="hemiciclo-numero">
+          {MAIORIA_ABSOLUTA}
+        </text>
+        <text x="420" y="256" textAnchor="middle" className="hemiciclo-maioria">
+          Maioria absoluta
         </text>
       </svg>
       <figcaption>

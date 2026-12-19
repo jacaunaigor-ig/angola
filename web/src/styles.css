@@ -609,8 +609,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-size: 12px; font-weight: 700;
   font-family: var(--font-mono);
 }
-.seat-pill.mpla { background: var(--mpla-bg); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
-.seat-pill.unita { background: var(--unita-bg); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.35); }
+.seat-pill.mpla { background: var(--mpla-bg); color: #ff8f9a; border: 1px solid rgba(206, 17, 38, 0.45); }
+.seat-pill.unita { background: var(--unita-bg); color: #6fdc9f; border: 1px solid rgba(30, 138, 69, 0.5); }
 .seat-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
 .hemiciclo {
@@ -623,6 +623,13 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-size: 14px;
   font-weight: 700;
   font-family: var(--font-sans);
+}
+.hemiciclo-numero {
+  fill: var(--text-bright);
+  font-size: 40px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  letter-spacing: -0.04em;
 }
 .hemiciclo-maioria {
   fill: var(--accent);
@@ -1128,14 +1135,14 @@ pre {
   height: 340px;
 }
 .shell.modo-mobile .kpis {
-  grid-template-columns: repeat(2, 1fr) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px;
 }
 .shell.modo-mobile .kpis.dois {
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 .shell.modo-mobile .kpis.quatro {
-  grid-template-columns: repeat(2, 1fr) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 .shell.modo-mobile .passos-diad {
   grid-template-columns: 1fr !important;
@@ -1219,14 +1226,14 @@ pre {
     height: 340px;
   }
   .shell:not(.modo-desktop) .kpis {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px;
   }
   .shell:not(.modo-desktop) .kpis.dois {
     grid-template-columns: 1fr 1fr !important;
   }
   .shell:not(.modo-desktop) .kpis.quatro {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .shell:not(.modo-desktop) .passos-diad {
     grid-template-columns: 1fr !important;
@@ -1293,4 +1300,68 @@ pre {
   .factos {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ==========================================================================
+   Camada de refinamento visual (tipografia, hierarquia, ritmo)
+   ========================================================================== */
+body { font-size: 14px; }
+.muted { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.page p { line-height: 1.55; }
+.page p:not([class]) { font-size: 13.5px; color: var(--text); max-width: 78ch; }
+
+/* Cabeçalho fixo: o contexto (título, plano, sessão) fica sempre à vista */
+.top { position: sticky; top: 0; z-index: 30; background: rgba(16, 12, 11, 0.86); backdrop-filter: blur(14px) saturate(1.2); }
+.top h1 { font-size: 24px; letter-spacing: -0.035em; }
+
+/* Navegação: estado activo mais claro, foco visível */
+.tabs button { position: relative; padding: 9px 12px; border-radius: 8px; }
+.tabs button.active { box-shadow: inset 3px 0 0 var(--accent), 0 1px 0 rgba(255, 255, 255, 0.04) inset; }
+
+/* Cartões: respiração e hierarquia */
+.card, .kpi { border-radius: 12px; }
+.card { padding: 18px 20px; }
+.card h2 { font-size: 16px; letter-spacing: -0.02em; }
+.card-head { margin-bottom: 12px; }
+.kpi strong { font-size: 26px; }
+
+/* Campos: uma só escala de texto e áreas de escrita utilizáveis */
+.candidato input, .candidato select, .rede-form select, .rede-form input, .rede-form textarea { font-size: 13px; font-weight: 500; }
+.candidato strong, .kpi.candidato input { font-size: 13px; }
+textarea { width: 100%; min-height: 88px; resize: vertical; line-height: 1.5; }
+input::placeholder, textarea::placeholder { color: #7d6a58; font-weight: 400; }
+.rede-form .cresce, .rede-form label.cresce { min-width: 0; }
+
+/* Botões: um primário por zona; secundários sóbrios */
+.primary, .ghost { border-radius: 8px; font-weight: 600; min-height: 36px; }
+.ghost { background: rgba(255, 255, 255, 0.03); }
+.ghost:hover { background: rgba(255, 255, 255, 0.07); }
+
+/* Hemiciclo: largura contida, centrado */
+.hemiciclo svg { max-width: 760px; margin: 0 auto; }
+
+/* Entrada: um único botão primário */
+.entrada-painel { border-radius: 14px; }
+.entrada-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.entrada-acoes .entrada-filme { grid-column: 1 / -1; border-style: dashed; color: var(--accent); }
+.entrada-nota { font-size: 12px; margin: 0; }
+
+/* Movimento: respeita a preferência do sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Telemóvel: nenhum bloco pode ser mais largo que o ecrã */
+.page > *, .palco > *, .grid-2 > * { min-width: 0; }
+@media (max-width: 720px) {
+  .briefing-topo { flex-wrap: wrap; gap: 10px; }
+  .briefing-topo .primary { width: 100%; }
+  .page { padding: 16px 14px 90px; }
+}
+@media (max-width: 720px) {
+  .kpis, .kpis.quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi strong { font-size: 20px; overflow-wrap: anywhere; }
+  .mapa-toolbar-seccao { flex-wrap: wrap; max-width: 100%; }
+  .btn-group { flex-wrap: wrap; max-width: 100%; }
 }

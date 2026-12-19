@@ -10,7 +10,7 @@ export default function GraficoSerie({ pontos }) {
   if (!pontos.length) return null;
   const largura = 680;
   const altura = 250;
-  const margemX = 42;
+  const margemX = 56;
   const margemY = 34;
 
   const x = (i) => margemX + (i * (largura - margemX * 2)) / Math.max(pontos.length - 1, 1);
@@ -54,7 +54,7 @@ export default function GraficoSerie({ pontos }) {
             {p.mpla !== null && (
               <g>
                 <circle cx={x(i)} cy={y(p.mpla)} r="4.5" fill="var(--mpla)" stroke="var(--bg)" strokeWidth="1.5" />
-                <text x={x(i)} y={y(p.mpla) - 9} textAnchor="middle" fill="#93c5fd" fontSize="11.5" fontWeight="700" fontFamily="var(--font-mono)">
+                <text x={x(i)} y={y(p.mpla) - 9} textAnchor="middle" fill="#ff8f9a" fontSize="11.5" fontWeight="700" fontFamily="var(--font-mono)">
                   {p.mpla}%
                 </text>
               </g>
@@ -64,7 +64,7 @@ export default function GraficoSerie({ pontos }) {
             {p.unita !== null && (
               <g>
                 <circle cx={x(i)} cy={y(p.unita)} r="4.5" fill="var(--unita)" stroke="var(--bg)" strokeWidth="1.5" />
-                <text x={x(i)} y={y(p.unita) + 16} textAnchor="middle" fill="#fdba74" fontSize="11.5" fontWeight="700" fontFamily="var(--font-mono)">
+                <text x={x(i)} y={y(p.unita) + 16} textAnchor="middle" fill="#6fdc9f" fontSize="11.5" fontWeight="700" fontFamily="var(--font-mono)">
                   {p.unita}%
                 </text>
               </g>
