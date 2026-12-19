@@ -51,6 +51,11 @@ services:
     plan: free
     rootDir: mobile
     staticPublishPath: .
+    # A pré-visualização é preview.html; sem isto a raiz do site dá 404.
+    routes:
+      - type: rewrite
+        source: /
+        destination: /preview.html
 
 databases:
   # Base de Dados Gerenciada com PostGIS

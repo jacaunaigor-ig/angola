@@ -1,8 +1,8 @@
 import logging
+import os
 
 import psycopg
 import uvicorn
-
 from app.settings import get_settings
 
 
@@ -16,8 +16,16 @@ def main() -> None:
             connection.execute("SELECT PostGIS_Full_Version()").fetchone()
     except psycopg.Error as exc:
         logging.basicConfig(level=logging.ERROR)
-        logging.error("Boot interrompido: PostgreSQL/PostGIS indisponível: %s", exc)
-        raise SystemExit(1) from exc
+        if os.environ.get("REQUIRE_POSTGIS_ON_BOOT", "").lower() in {"1", "true", "yes"}:
+            logging.error("Boot interrompido: PostgreSQL/PostGIS indisponível: %s", exc)
+            raise SystemExit(1) from exc
+        # Cartografia, Hondt e série histórica não precisam de base de dados. Arrancar
+        # em modo degradado deixa a sala mostrar dados enquanto o esquema não é aplicado.
+        logging.error(
+            "PostgreSQL/PostGIS indisponível (%s). A arrancar sem base de dados: "
+            "rotas de campanha respondem 503 até o esquema ser aplicado.",
+            exc,
+        )
 
     uvicorn.run(
         "app.main:app",
