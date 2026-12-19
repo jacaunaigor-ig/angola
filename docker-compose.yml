@@ -100,7 +100,7 @@ services:
     container_name: angola_mobile_preview
     restart: unless-stopped
     volumes:
-      - ./mobile/preview.html:/usr/share/nginx/html/index.html:ro
+      - ./web/public/mobile:/usr/share/nginx/html:ro
     ports:
       - "8080:80"
     networks:

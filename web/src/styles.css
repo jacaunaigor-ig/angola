@@ -1365,3 +1365,6 @@ input::placeholder, textarea::placeholder { color: #7d6a58; font-weight: 400; }
   .mapa-toolbar-seccao { flex-wrap: wrap; max-width: 100%; }
   .btn-group { flex-wrap: wrap; max-width: 100%; }
 }
+
+a.ghost { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; padding: 8px 14px; border: 1px solid var(--line); color: var(--text); }
+.entrada-acoes .entrada-mobile { grid-column: 1 / -1; }

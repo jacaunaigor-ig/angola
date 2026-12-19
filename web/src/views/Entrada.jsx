@@ -64,6 +64,9 @@ export default function Entrada({ onEntrar, onConsulta, onFilme }) {
           <button className="ghost" type="button" onClick={() => setLogin(CREDENCIAIS_DEMO)}>
             Credenciais de demonstração
           </button>
+          <a className="ghost entrada-mobile" href="/mobile/">
+            Abrir simulador móvel
+          </a>
           {onFilme && (
             <button className="ghost entrada-filme" type="button" onClick={onFilme}>
               Reproduzir demonstração

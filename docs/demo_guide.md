@@ -64,7 +64,7 @@ O preço é de **tabela**. A minuta formal prevalece (IVA, faseamento, add-ons d
 ---
 
 ### Bloco 4: Operação de Campo Mobile Offline-First e Privacidade (4 min)
-1. **Abrir o Simulador Mobile (`mobile/preview.html`):**
+1. **Abrir o Simulador Mobile (`web/public/mobile/index.html (em produção: /mobile/)`):**
    - Mostrar os botões táteis grandes de humor: `🙂 Apoio`, `😐 Indeciso`, `🙁 Rejeição`.
    - Mostrar o termo de **Consentimento e Retenção de Dados** visível na tela.
    - Explicar a perturbação proposital de coordenadas GPS: a coordenada é agregada em ~100m para blindar a privacidade do eleitor e respeitar a Lei n.º 22/11 de Angola.
