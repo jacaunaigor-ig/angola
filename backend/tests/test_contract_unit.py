@@ -446,9 +446,8 @@ def test_canal_eleitor_recusa_caderno_e_agrega_queixa_sem_telefone():
 
 
 def test_ticket_de_evidencia_assinado_expira_e_isola_campanhas(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from app import storage
+    from fastapi.testclient import TestClient
 
     monkeypatch.setattr(storage, "STORAGE_ROOT", tmp_path)
     settings = Settings(
