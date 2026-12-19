@@ -162,6 +162,24 @@ CREATE TABLE IF NOT EXISTS atas_apuramento (
     CONSTRAINT uk_ata_mesa UNIQUE (campanha_id, local_voto_id, mesa_numero)
 );
 
+-- 7b. CASOS JURÍDICOS (impugnações ligadas a atas; usados por /api/dia-d/casos-juridicos e pelo RLS em 09)
+CREATE TABLE IF NOT EXISTS casos_juridicos (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    campanha_id UUID NOT NULL REFERENCES campanhas(id) ON DELETE CASCADE,
+    ata_id UUID REFERENCES atas_apuramento(id) ON DELETE SET NULL,
+    local_voto_id UUID REFERENCES locais_voto(id) ON DELETE SET NULL,
+    titulo VARCHAR(200) NOT NULL,
+    descricao_fato TEXT NOT NULL,
+    tipo_irregularidade VARCHAR(100) NOT NULL, -- Ex.: GEOFENCE_EXCEDIDO, DIVERGENCIA_SOMA, ATA_ILEGIVEL
+    prioridade VARCHAR(20) NOT NULL DEFAULT 'ALTA' CHECK (prioridade IN ('BAIXA', 'MEDIA', 'ALTA', 'URGENTE')),
+    status_caso VARCHAR(30) NOT NULL DEFAULT 'ABERTO' CHECK (status_caso IN ('ABERTO', 'EM_ANALISE', 'IMPUGNACAO_SUBMETIDA', 'ARQUIVADO')),
+    advogado_responsavel VARCHAR(150),
+    anexos_urls TEXT[] DEFAULT '{}',
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS idx_casos_juridicos_campanha ON casos_juridicos (campanha_id, criado_em DESC);
+
 -- ==============================================================================
 -- 8. ÍNDICES ESPACIAIS E DE ALTA PERFORMANCE (GIST, GIN, B-TREE)
 -- ==============================================================================
