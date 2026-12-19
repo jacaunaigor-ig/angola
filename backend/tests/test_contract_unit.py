@@ -678,3 +678,8 @@ def test_pubsub_de_atas_entrega_aos_subscritores():
         assert evento["campanha_id"] == "demo"
     finally:
         cancelar(canal)
+
+
+def test_cors_normalizes_trailing_slash():
+    settings = Settings(cors_allowed_origins="https://sala.onrender.com/, http://localhost:3000/")
+    assert settings.cors_origins == ["https://sala.onrender.com", "http://localhost:3000"]

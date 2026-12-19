@@ -53,15 +53,14 @@ class Settings(BaseSettings):
     @field_validator("cors_allowed_origins")
     @classmethod
     def validate_cors_origins(cls, value: str) -> str:
-        origins = [origin.strip() for origin in value.split(",") if origin.strip()]
+        # Colar «https://site.onrender.com/» é comum; normaliza em vez de impedir o arranque.
+        origins = [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
         if not origins or "*" in origins:
             raise ValueError("CORS_ALLOWED_ORIGINS deve conter origens explícitas; wildcard não é permitido.")
         for origin in origins:
             if not (origin.startswith("https://") or origin.startswith("http://localhost")
                     or origin.startswith("http://127.0.0.1")):
                 raise ValueError(f"Origem CORS inválida ou não segura: {origin}")
-            if origin.endswith("/"):
-                raise ValueError("Origens CORS não devem terminar com '/'.")
         return ",".join(origins)
 
     @model_validator(mode="after")

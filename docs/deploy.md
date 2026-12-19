@@ -24,3 +24,13 @@ cd web && npm ci && npm test && npm run build
 - O CSS do Leaflet vem do pacote npm (já não depende de unpkg), por isso a sala carrega em redes lentas ou com CDNs filtrados. Mosaicos do mapa continuam a vir do OpenStreetMap.
 - O bundle inicial da sala baixou de ~410 kB para ~174 kB: cada separador e o mapa carregam sob demanda.
 - `web/public/demo.html` é uma demonstração estática sem API.
+
+## Sala abre mas sem dados
+
+A faixa vermelha «A API não respondeu: …» diz onde falha:
+
+- **«API indisponível: o servidor da sala não alcançou a API»**: o serviço `angola-geomarketing-api` não está a correr. Abra os logs dele no Render. As causas habituais são `JWT_SECRET_KEY` em falta ou com menos de 32 caracteres (o `render.yaml` já a gera sozinho) e `DATABASE_URL` inválido.
+- **Outro erro HTTP**: a API está viva e respondeu; leia a mensagem.
+- Sem faixa e sem dados: faça um hard refresh (Ctrl+Shift+R) para limpar a versão antiga em cache.
+
+Sem PostgreSQL a API arranca na mesma (modo degradado) e o modo «consulta CNE» funciona.
