@@ -64,7 +64,7 @@ O preço é de **tabela**. A minuta formal prevalece (IVA, faseamento, add-ons d
 ---
 
 ### Bloco 4: Operação de Campo Mobile Offline-First e Privacidade (4 min)
-1. **Abrir o Simulador Mobile (`mobile/preview.html`):**
+1. **Abrir o Simulador Mobile (`/mobile/`):**
    - Mostrar os botões táteis grandes de humor: `🙂 Apoio`, `😐 Indeciso`, `🙁 Rejeição`.
    - Mostrar o termo de **Consentimento e Retenção de Dados** visível na tela.
    - Explicar a perturbação proposital de coordenadas GPS: a coordenada é agregada em ~100m para blindar a privacidade do eleitor e respeitar a Lei n.º 22/11 de Angola.
@@ -82,6 +82,14 @@ O preço é de **tabela**. A minuta formal prevalece (IVA, faseamento, add-ons d
    - Demonstrar o botão de acionamento jurídico gerando protocolo formal (`CASO-2027-XXX`) com advogado responsável atribuído e anexos.
 4. **Declaração de Cobertura e Incerteza:**
    - Apontar o percentual de apuração com declaração explícita de incerteza enquanto a cobertura for parcial.
+
+---
+
+## 🖥️ Modo apresentação
+
+- Botão **Apresentar** (ou tecla `P`, ou `?apresentar=1` no endereço): esconde SKU, sessão e rodapé, e aumenta o tipo.
+- Setas ← → mudam de separador, `F` ecrã inteiro, `Esc` sai.
+- `?filme=1` reproduz a volta guiada com narração automática. Abra em modo consulta CNE para não depender de PostgreSQL.
 
 ---
 

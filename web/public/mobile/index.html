@@ -6,8 +6,8 @@
   <title>GPS Eleitoral Angola 2027 — Mobile Flagship Interface</title>
   
   <!-- Leaflet CSS & JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="vendor/leaflet.css" />
+  <script src="vendor/leaflet.js"></script>
   
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -962,6 +962,16 @@
     .leaflet-tile {
       opacity: 1;
     }
+
+    /* Em telemóvel real: sem moldura de aparelho, ocupa o ecrã todo */
+    @media (max-width: 520px) {
+      body { padding: 0; min-height: 100dvh; align-items: stretch; }
+      .device-wrapper { width: 100%; }
+      .mobile-frame {
+        max-width: none; height: 100dvh; border: 0; border-radius: 0; box-shadow: none;
+      }
+      .status-bar-container { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -1469,7 +1479,7 @@
         if (doorText) doorText.innerText = `${filaOffline.length} na fila`;
       } else {
         dot.className = 'sync-dot';
-        text.innerText = 'Nuvem OK';
+        text.innerText = 'Sem pendentes';
         if (doorDot) doorDot.className = 'door-sync-dot';
         if (doorText) doorText.innerText = 'Fila vazia';
       }
@@ -1589,7 +1599,7 @@
       }
 
       try {
-        const resp = await fetch('http://localhost:3001/api/sincronizar-visitas', {
+        const resp = await fetch('/api/sincronizar-visitas', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1600,7 +1610,7 @@
 
         if (resp.ok) {
           const json = await resp.json();
-          alert(`✅ Sincronização Concluída com Sucesso!\n${json.resumo.total_novas_inseridas} novas visitas inseridas na base de dados PostGIS.`);
+          alert(`✅ Sincronização Concluída com Sucesso!\n${json.resumo.total_novas_inseridas} novas visitas sincronizadas.`);
           filaOffline = [];
           localStorage.removeItem('visitas_pendentes');
           atualizarBadge();
@@ -1608,7 +1618,7 @@
           throw new Error('Servidor indisponível.');
         }
       } catch (e) {
-        alert(`ℹ️ Modo Offline Ativo:\nServidor backend central não alcançado.\n\nAs ${filaOffline.length} visitas continuam preservadas em segurança no telemóvel e serão transmitidas assim que houver rede!`);
+        alert(`ℹ️ Modo Offline Ativo:\nSincronização real exige sessão da brigada na app; esta é uma demonstração.\n\nAs ${filaOffline.length} visitas continuam preservadas em segurança no telemóvel e serão transmitidas assim que houver rede!`);
       }
     }
 
