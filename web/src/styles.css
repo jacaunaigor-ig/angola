@@ -1368,3 +1368,19 @@ input::placeholder, textarea::placeholder { color: #7d6a58; font-weight: 400; }
 
 a.ghost { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; padding: 8px 14px; border: 1px solid var(--line); color: var(--text); }
 .entrada-acoes .entrada-mobile { grid-column: 1 / -1; }
+
+
+/* ==========================================================================
+   Modo apresentação (tecla P · ?apresentar=1): menos ruído, tipo maior
+   ========================================================================== */
+.shell.modo-apresentacao { grid-template-columns: 200px minmax(0, 1fr); }
+.shell.modo-apresentacao .page { zoom: 1.12; padding-top: 24px; }
+.shell.modo-apresentacao .top { padding-top: 18px; padding-bottom: 12px; }
+.shell.modo-apresentacao .top-acoes > :not(.btn-apresentar) { display: none; }
+.shell.modo-apresentacao .rail-pe { display: none; }
+.shell.modo-apresentacao .tabs button small { display: none; }
+.shell.modo-apresentacao .faixa { display: none; }
+.shell.modo-apresentacao .btn-apresentar { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 959px) {
+  .shell.modo-apresentacao .page { zoom: 1; }
+}

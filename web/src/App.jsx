@@ -167,6 +167,40 @@ export default function App() {
     return () => clearTimeout(temporizador);
   }, [filme, filmeAuto, passoFilme, sessao.ativa, consulta]);
 
+  // Modo apresentação: interface limpa, tipo maior, setas navegam entre separadores.
+  const [apresentar, setApresentar] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("apresentar") === "1";
+  });
+  const abaRef = useRef(aba);
+  abaRef.current = aba;
+
+  useEffect(() => {
+    function aoTecla(e) {
+      const alvo = e.target;
+      const aEscrever = alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.tagName === "SELECT" || alvo.isContentEditable);
+      if (aEscrever || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "p" || e.key === "P") {
+        setApresentar((v) => !v);
+      } else if (e.key === "Escape") {
+        setApresentar(false);
+        if (document.fullscreenElement) document.exitFullscreen?.();
+      } else if (e.key === "f" || e.key === "F") {
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        const i = ABAS.findIndex(([id]) => id === abaRef.current);
+        const passo = e.key === "ArrowRight" ? 1 : -1;
+        const proxima = ABAS[(i + passo + ABAS.length) % ABAS.length][0];
+        setAba(proxima);
+        window.location.hash = proxima;
+        sessionStorage.setItem("warroom_aba", proxima);
+      }
+    }
+    window.addEventListener("keydown", aoTecla);
+    return () => window.removeEventListener("keydown", aoTecla);
+  }, []);
+
   const isMobileView = filme
     ? false
     : modoDispositivo === "mobile" || (modoDispositivo === "auto" && isMobileScreen);
@@ -225,7 +259,7 @@ export default function App() {
   const narra = PASSOS_FILME[passoFilme] || PASSOS_FILME[0];
 
   return (
-    <div className={`shell ${isMobileView ? "modo-mobile" : "modo-desktop"}${filme ? " filme-activo" : ""}`}>
+    <div className={`shell ${isMobileView ? "modo-mobile" : "modo-desktop"}${filme ? " filme-activo" : ""}${apresentar ? " modo-apresentacao" : ""}`}>
       <a className="salto" href="#conteudo">Saltar para o conteúdo</a>
 
       {/* Sidebar Desktop (Oculta no modo Mobile) */}
@@ -338,6 +372,15 @@ export default function App() {
               </div>
             )}
 
+            <button
+              className="ghost btn-apresentar"
+              type="button"
+              onClick={() => setApresentar((v) => !v)}
+              title="Modo apresentação (tecla P). Setas mudam de separador, F ecrã inteiro, Esc sai."
+              aria-pressed={apresentar}
+            >
+              {apresentar ? "Sair da apresentação" : "Apresentar"}
+            </button>
             <span className="badge badge-media">SKU {plano}</span>
 
             <div className="conta-campanha">
