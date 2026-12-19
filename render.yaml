@@ -26,7 +26,7 @@ services:
           name: angola-postgis-db
           property: connectionString
       - key: JWT_SECRET_KEY
-        sync: false
+        generateValue: true  # >= 32 caracteres; sem isto a API recusa arrancar em produção
       - key: CORS_ALLOWED_ORIGINS
         sync: false
 
