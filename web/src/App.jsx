@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import {
   IconeAngolaEmblema,
@@ -20,14 +20,14 @@ import { Aviso, Selo } from "./components/ui.jsx";
 import { CREDENCIAIS_DEMO, PASSOS_FILME } from "./filme.js";
 import { useDadosGlobais, useTerritorio } from "./hooks/useDadosBase.js";
 import { useSessao } from "./hooks/useSessao.js";
-import Comando from "./views/Comando.jsx";
-import DiaD from "./views/DiaD.jsx";
-import Discursos from "./views/Discursos.jsx";
-import Eleitor from "./views/Eleitor.jsx";
+const Comando = lazy(() => import("./views/Comando.jsx"));
+const DiaD = lazy(() => import("./views/DiaD.jsx"));
+const Discursos = lazy(() => import("./views/Discursos.jsx"));
+const Eleitor = lazy(() => import("./views/Eleitor.jsx"));
 import Entrada from "./views/Entrada.jsx";
-import Hondt from "./views/Hondt.jsx";
-import Planos from "./views/Planos.jsx";
-import Redes from "./views/Redes.jsx";
+const Hondt = lazy(() => import("./views/Hondt.jsx"));
+const Planos = lazy(() => import("./views/Planos.jsx"));
+const Redes = lazy(() => import("./views/Redes.jsx"));
 
 const CONSULTA_KEY = "warroom_consulta";
 
@@ -384,6 +384,7 @@ export default function App() {
 
         {/* Conteúdo Dinâmico das Abas */}
         <ErrorBoundary key={aba}>
+          <Suspense fallback={<p className="lede" role="status" style={{ padding: "2rem" }}>A carregar…</p>}>
           {aba === "comando" && (
             <Comando dados={dados} territorio={territorio} plano={plano} setPlano={mudarPlano} versao={versao} setVersao={setVersao} pedidoEscala={filme ? PASSOS_FILME[passoFilme]?.escala : ""} />
           )}
@@ -395,6 +396,7 @@ export default function App() {
           {aba === "planos" && <Planos planos={dados.planos} plano={plano} setPlano={mudarPlano} />}
           {aba === "discurso" && <Discursos plano={plano} sessao={sessao} />}
           {aba === "eleitor" && <Eleitor />}
+          </Suspense>
         </ErrorBoundary>
       </div>
 
