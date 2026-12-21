@@ -25,7 +25,7 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 
 ### 2. `malha_angola_dpa2024.geojson`
 - **Descrição:** Delimitação cartográfica da nova Divisão Político-Administrativa (DPA 2024), expandindo o país de 18 para 21 províncias (criação das províncias de *Icolo e Bengo*, *Moxico Leste* e *Cuando*) e 325 municípios.
-- **Proveniência:** `OFICIAL` (Estrutura Político-Administrativa) / `ESTIMADO` (Fronteiras vetoriais refinadas).
+- **Proveniência:** estrutura `OFICIAL`; **geometria `ESQUEMATICA`**: cada uma das 21 províncias é um rectângulo de referência, não a fronteira real.
 - **Fonte:** Diário da República de Angola — Lei da DPA 2024 / Ministério da Administração do Território (MAT).
 - **SRID:** 4326 (WGS 84).
 - **Uso:** Planejamento logístico e circunscrições para o pleito de 2027.
@@ -38,6 +38,7 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 - **Regra de votos:** o de-para parte geometria e nomes. Não redistribui os votos provinciais de 2022. Icolo e Bengo, Moxico Leste, Cuando e os remanescentes (Luanda, Moxico, Cubango, Bengo) não herdam acta OFICIAL.
 
 ### 4. `populacao_projecoes_ine.json`
+- **Cobertura:** só 8 das 18 províncias (Luanda, Huambo, Benguela, Huíla, Cabinda, Bié, Malanje, Uíge). Somar este ficheiro não dá a população nacional.
 - **Descrição:** Dados populacionais do Recenseamento Geral da População e Habitação (RGPH) e Projeções da População 2014-2050 publicadas pelo Instituto Nacional de Estatística (INE) de Angola.
 - **Proveniência:** `OFICIAL` (Projeções Oficiais INE)
 - **Fonte:** INE Angola (Publicação: *Projecção da População das Províncias e Municípios 2020-2025*).
@@ -45,7 +46,7 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 
 ### 5. `resultados_eleitorais_cne_2022.json`
 - **Descrição:** Resultados das Eleições Gerais de 24 de Agosto de 2022 agregados pelas 18 províncias da DPA 2016. O ficheiro não contém municípios.
-- **Proveniência:** `OFICIAL` (rótulo do ficheiro; conferir cada província contra a acta antes de uso externo)
+- **Proveniência:** rótulo `OFICIAL`, **mas não conferido**: as 18 linhas somam mais votos do que o total nacional (votantes +10 %, UNITA +14 %) e a abstenção é inteira em todas. Tratar como `ESTIMADO` até conferir com a acta. Ver `docs/auditoria_dados.md` (C1).
 - **Fonte:** Comissão Nacional Eleitoral (CNE Angola) — difusão dos resultados de 2022.
 - **Campos Principais:** `eleitores_registados`, `votantes`, `abstencao_perc`, `votos_partido_a`, `votos_partido_b`, `votos_validos`.
 - **Caveat:** Não há chave `municipios`. O zonamento provincial usa só esta malha de 18.
@@ -74,3 +75,9 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 - **Descrição:** Comunas e bairros de referência (Luanda: Maianga, Rangel, Sambizanga e bairros OSM). Sem acta CNE.
 - **Proveniência:** geometria `OSM` / votos `AUSENTE`.
 - **Uso:** `GET /api/territorio/local?municipio=`.
+
+
+## populacao_rgph2024_ine.json
+- **Fonte:** INE, Resultados Definitivos do RGPH-2024 (2025), Quadro 11. **Proveniência: OFICIAL.**
+- 21 províncias (Lei 14/24), total 36 604 681 em 19-09-2024. Valores como impressos (5 províncias com homens+mulheres ±1 face ao total, no próprio PDF).
+- Ainda não alimenta a sala: `populacao_projecoes_ine.json` (base RGPH 2014, ESTIMADO) continua a ser a base usada.

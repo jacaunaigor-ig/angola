@@ -1,8 +1,10 @@
 """Matriz de Custo Logístico de Alcance e Índice Integrado de Prioridade Territorial.
 
-Fórmula política:
-    Score de Prioridade = (Potencial de Voto × Competitividade Eleitoral) / Custo Logístico de Alcance
-    Normalizado para escala 0 a 100.
+Fórmula (a mesma que a interface e o README mostram):
+    Score = ((0,5 × Potencial + 0,5 × Competitividade) ÷ Custo^0,65) × 1,35, limitado a [5, 100].
+    O 1,35 é um fator de escala empírico para manter as pontuações no intervalo útil; não tem fonte externa.
+    Componentes em falta (abstenção, juventude) NÃO são substituídos por valores inventados: saem do
+    potencial, o peso dos restantes é redistribuído e o facto fica em `componentes_ausentes`.
 
 Fundamentação de Ciência Política e Logística Eleitoral de Angola:
 - A dispersão geográfica e a precariedade das vias terrestres (ex: Quando Cubango, Moxico, Leste)
@@ -168,8 +170,9 @@ def obter_custo_logistico(nome_ou_codigo: str) -> dict[str, Any]:
     for prov, dados in MATRIZ_CUSTO_LOGISTICO_PROVINCIAL.items():
         if prov in chave or chave in prov:
             return dados
-    # Default razoável para territórios desconhecidos
+    # Território sem matriz: valor padrão declarado (`padrao=True`), nunca apresentado como medido.
     return {
+        "padrao": True,
         "fator_custo": 2.50,
         "dificuldade_acesso": "MEDIA",
         "modal_predominante": "Rodoviário",
@@ -177,11 +180,16 @@ def obter_custo_logistico(nome_ou_codigo: str) -> dict[str, Any]:
     }
 
 
+PESO_VOLUME, PESO_ABSTENCAO, PESO_JUVENTUDE = 0.55, 0.25, 0.20
+PESO_POTENCIAL, PESO_COMPETITIVIDADE = 0.50, 0.50
+ESCALA_SCORE = 1.35
+
+
 def calcular_indice_prioridade_completo(
     eleitores_aptos: int,
     margem_apurada_perc: float,
-    abstencao_perc: float,
-    juventude_perc: float,
+    abstencao_perc: float | None,
+    juventude_perc: float | None,
     nome_territorio: str,
     votos_para_virar_cadeira: int | None = None,
     max_eleitores_referencia: int = 4_652_250,  # Luanda 2022
@@ -196,15 +204,26 @@ def calcular_indice_prioridade_completo(
     fator_custo = float(info_logistica.get("fator_custo", 2.0))
 
     # 1. Potencial Bruto de Voto (0-100)
-    # Pondera o volume de eleitores e o tamanho do reservatório não votante
+    # Pondera o volume de eleitores e o tamanho do reservatório não votante.
+    # Sem valor inventado: um componente em falta sai e os pesos restantes renormalizam.
     eleitores = max(0, int(eleitores_aptos or 0))
     vol_score = (eleitores / max(max_eleitores_referencia, 1)) * 100.0
-    abst = float(abstencao_perc or 50.0)
-    jov = float(juventude_perc or 60.0)
+    ausentes: list[str] = []
+    termos = [(PESO_VOLUME, vol_score)]
+    if abstencao_perc is None:
+        ausentes.append("abstencao")
+    else:
+        termos.append((PESO_ABSTENCAO, float(abstencao_perc)))
+    if juventude_perc is None:
+        ausentes.append("juventude")
+    else:
+        termos.append((PESO_JUVENTUDE, float(juventude_perc)))
+    if info_logistica.get("padrao"):
+        ausentes.append("custo_logistico_especifico")
 
     # IAR (Índice de Ativação do Reservatório):
     # províncias com alta abstenção e juventude têm mais votos virgens a serem ativados
-    potencial_voto = vol_score * 0.55 + (abst * 0.25) + (jov * 0.20)
+    potencial_voto = sum(p * v for p, v in termos) / sum(p for p, _ in termos)
 
     # 2. Competitividade Eleitoral (0-100)
     margem_abs = abs(float(margem_apurada_perc or 0.0))
@@ -221,12 +240,10 @@ def calcular_indice_prioridade_completo(
     else:
         competitividade = comp_margem
 
-    # 3. Índice Integrado: (Potencial × Competitividade) / Custo Logístico
-    # Normalização para escala 0 a 100
+    # 3. Índice Integrado: média de Potencial e Competitividade, dividida pelo custo logístico^0,65
     # O divisor fator_custo penaliza territórios caros de alcançar
-    numerador = (potencial_voto * 0.50) + (competitividade * 0.50)
-    # Fator de escala empírico para manter pontuações no intervalo [5, 100]
-    score_bruto = (numerador / (fator_custo ** 0.65)) * 1.35
+    numerador = (potencial_voto * PESO_POTENCIAL) + (competitividade * PESO_COMPETITIVIDADE)
+    score_bruto = (numerador / (fator_custo ** 0.65)) * ESCALA_SCORE
     score_final = max(5.0, min(100.0, round(score_bruto, 1)))
 
     return {
@@ -239,5 +256,10 @@ def calcular_indice_prioridade_completo(
             "modal": info_logistica["modal_predominante"],
             "descricao": info_logistica["descricao"],
         },
-        "formula_aplicada": f"Score = ({round(potencial_voto,1)} [Potencial] × {round(competitividade,1)} [Comp]) ÷ {fator_custo}^0.65 [Logística] = {score_final}",
+        "componentes_ausentes": ausentes,
+        "formula_aplicada": (
+            f"Score = (({PESO_POTENCIAL}×{round(potencial_voto, 1)} [Potencial] + "
+            f"{PESO_COMPETITIVIDADE}×{round(competitividade, 1)} [Comp]) ÷ {fator_custo}^0,65 [Logística]) "
+            f"× {ESCALA_SCORE} = {score_final}"
+        ),
     }

@@ -5,6 +5,7 @@
     "data_apuramento": "2022-08-29",
     "eleicao_tipo": "PRESIDENCIAL_E_LEGISLATIVA",
     "proveniencia": "OFICIAL",
+    "aviso_auditoria": "Linhas provinciais não conferidas com a acta: somam mais votos do que o total nacional (ver docs/auditoria_dados.md). Não usar externamente sem conferir.",
     "documento_referencia": "Ata de Apuramento Geral Definitivo da CNE - Diário da República I Série n.º 164",
     "eleitorado_nacional_total": 14399391,
     "votantes_nacional_total": 6454109,

@@ -1,5 +1,7 @@
 -- ==============================================================================
--- CARGA OFICIAL CONSOLIDADA: ASSEMBLEIAS E MUNICÍPIOS DE ANGOLA 2027
+-- DADOS DE DEMONSTRAÇÃO (SIMULADO): ASSEMBLEIAS E MUNICÍPIOS DE EXEMPLO
+-- Os códigos CNE-… e as contagens de mesas e eleitores são inventados para testes.
+-- Não são o caderno nem os locais de voto reais da CNE.
 -- ==============================================================================
 
 INSERT INTO locais_voto (codigo_cne, nome, provincia, municipio, total_mesas, total_eleitores_aptos, zonamento_historico, localizacao)

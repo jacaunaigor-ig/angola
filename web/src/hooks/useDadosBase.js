@@ -62,14 +62,14 @@ export function useDadosGlobais() {
 
 /** Malha territorial enriquecida pela API; muda com o plano e a versão da DPA. */
 export function useTerritorio(plano, versao) {
-  const [estado, setEstado] = useState({ carregando: true, erro: "", features: [] });
+  const [estado, setEstado] = useState({ carregando: true, erro: "", features: [], aviso: "" });
 
   useEffect(() => {
     let cancelado = false;
     setEstado((atual) => ({ ...atual, carregando: true, erro: "" }));
     comRetry(() => api(`/api/territorio/unidades?versao=${versao}&formato=geojson&plano=${plano}`, { plano }))
       .then((geo) => {
-        if (!cancelado) setEstado({ carregando: false, erro: "", features: geo?.features || [] });
+        if (!cancelado) setEstado({ carregando: false, erro: "", features: geo?.features || [], aviso: geo?.aviso_geometria || "" });
       })
       .catch((exc) => {
         if (cancelado) return;
@@ -77,7 +77,7 @@ export function useTerritorio(plano, versao) {
           exc.status === 402
             ? "A malha de 2016 no plano municipal exige upgrade. Use DPA 2024 ou um plano provincial."
             : exc.message;
-        setEstado({ carregando: false, erro, features: [] });
+        setEstado({ carregando: false, erro, features: [], aviso: "" });
       });
     return () => {
       cancelado = true;
