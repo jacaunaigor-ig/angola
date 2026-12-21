@@ -1,0 +1,142 @@
+{
+  "metadados": {
+    "titulo": "RGPH-2024 — Resultados Definitivos: população residente por província (Quadro 11)",
+    "orgao_emissor": "Instituto Nacional de Estatística (INE Angola)",
+    "publicacao": "Relatório dos Resultados Definitivos do RGPH-2024, INE, 2025",
+    "fonte_url": "https://ine.gov.ao/Arquivos/arquivosCarregados/Carregados/Publicacao_638996687409619846.pdf",
+    "data_referencia": "2024-09-19",
+    "proveniencia": "OFICIAL",
+    "divisao_administrativa": "Lei n.º 14/24 — 21 províncias",
+    "populacao_nacional": 36604681,
+    "populacao_nacional_censo_2014": 25789024,
+    "nota": "Valores transcritos como impressos no Quadro 11. A soma das 21 províncias é igual ao total nacional. Luanda 2024 (8 816 297) já exclui Icolo e Bengo (1 372 670); na divisão antiga Luanda = 10 188 967 (Quadro 12). Em 5 províncias homens+mulheres difere do total em 1–2 unidades no próprio PDF: Lunda-Norte -1, Moxico +1, Huambo +1, Huíla +1, Cunene +1."
+  },
+  "provincias": [
+    {
+      "provincia": "Cabinda",
+      "populacao_total": 903370,
+      "homens": 448053,
+      "mulheres": 455317
+    },
+    {
+      "provincia": "Zaire",
+      "populacao_total": 682658,
+      "homens": 336999,
+      "mulheres": 345659
+    },
+    {
+      "provincia": "Uíge",
+      "populacao_total": 2017921,
+      "homens": 1001154,
+      "mulheres": 1016767
+    },
+    {
+      "provincia": "Bengo",
+      "populacao_total": 716335,
+      "homens": 359163,
+      "mulheres": 357172
+    },
+    {
+      "provincia": "Luanda",
+      "populacao_total": 8816297,
+      "homens": 4338624,
+      "mulheres": 4477673
+    },
+    {
+      "provincia": "Cuanza-Norte",
+      "populacao_total": 659097,
+      "homens": 324984,
+      "mulheres": 334113
+    },
+    {
+      "provincia": "Cuanza-Sul",
+      "populacao_total": 2327981,
+      "homens": 1133553,
+      "mulheres": 1194428
+    },
+    {
+      "provincia": "Malanje",
+      "populacao_total": 1298250,
+      "homens": 638369,
+      "mulheres": 659881
+    },
+    {
+      "provincia": "Lunda-Norte",
+      "populacao_total": 1742217,
+      "homens": 898545,
+      "mulheres": 843673
+    },
+    {
+      "provincia": "Lunda-Sul",
+      "populacao_total": 893936,
+      "homens": 448936,
+      "mulheres": 445000
+    },
+    {
+      "provincia": "Moxico",
+      "populacao_total": 574253,
+      "homens": 280847,
+      "mulheres": 293405
+    },
+    {
+      "provincia": "Bié",
+      "populacao_total": 2264874,
+      "homens": 1090904,
+      "mulheres": 1173970
+    },
+    {
+      "provincia": "Huambo",
+      "populacao_total": 2691902,
+      "homens": 1296018,
+      "mulheres": 1395883
+    },
+    {
+      "provincia": "Benguela",
+      "populacao_total": 2597638,
+      "homens": 1246173,
+      "mulheres": 1351465
+    },
+    {
+      "provincia": "Namibe",
+      "populacao_total": 815708,
+      "homens": 399859,
+      "mulheres": 415849
+    },
+    {
+      "provincia": "Huíla",
+      "populacao_total": 3302866,
+      "homens": 1599066,
+      "mulheres": 1703799
+    },
+    {
+      "provincia": "Cunene",
+      "populacao_total": 1806417,
+      "homens": 867639,
+      "mulheres": 938777
+    },
+    {
+      "provincia": "Cubango",
+      "populacao_total": 570447,
+      "homens": 278701,
+      "mulheres": 291746
+    },
+    {
+      "provincia": "Icolo e Bengo",
+      "populacao_total": 1372670,
+      "homens": 672723,
+      "mulheres": 699947
+    },
+    {
+      "provincia": "Moxico Leste",
+      "populacao_total": 411074,
+      "homens": 200923,
+      "mulheres": 210151
+    },
+    {
+      "provincia": "Cuando",
+      "populacao_total": 138770,
+      "homens": 70751,
+      "mulheres": 68019
+    }
+  ]
+}

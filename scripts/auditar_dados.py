@@ -95,6 +95,26 @@ def auditar_populacao() -> None:
             reg("ERRO", "POP-JOV", f"{p['provincia']}: jovens > população 18+.")
 
 
+def auditar_censo_2024() -> None:
+    """Compara a população do repositório com o RGPH-2024 definitivo (INE)."""
+    cen = ler("populacao_rgph2024_ine.json")
+    oficial = {p["provincia"]: p["populacao_total"] for p in cen["provincias"]}
+    nac = cen["metadados"]["populacao_nacional"]
+    if sum(oficial.values()) != nac:
+        reg("ERRO", "CENSO-SOMA", "Σ províncias do RGPH-2024 difere do total nacional.")
+    antigo = ler("populacao_projecoes_ine.json")
+    decl = antigo["metadados"]["populacao_nacional_estimada_2024"]
+    reg("AVISO", "CENSO-NAC",
+        f"Projecção do repositório ({decl:,}) vs RGPH-2024 definitivo ({nac:,}): {100 * (decl - nac) / nac:+.1f}%.".replace(",", " "))
+    norm = lambda n: n.lower().replace("-", " ").replace("cuanza", "kwanza")
+    por_nome = {norm(k): v for k, v in oficial.items()}
+    for p in antigo["provincias"]:
+        o = por_nome.get(norm(p["provincia"]))
+        if o and abs(p["populacao_total"] - o) / o > 0.10:
+            reg("AVISO", "CENSO-PROV",
+                f"{p['provincia']}: repositório {p['populacao_total']:,} vs censo {o:,} ({100 * (p['populacao_total'] - o) / o:+.0f}%).".replace(",", " "))
+
+
 def auditar_geometrias() -> None:
     g = ler("malha_angola_dpa2024.geojson")
     caixas = sum(1 for f in g["features"] if len(f["geometry"]["coordinates"][0]) == 5)
@@ -128,7 +148,7 @@ def auditar_formula() -> None:
 
 
 def main() -> int:
-    for fn in (auditar_cne_2022, auditar_serie, auditar_populacao, auditar_geometrias, auditar_formula):
+    for fn in (auditar_cne_2022, auditar_serie, auditar_populacao, auditar_censo_2024, auditar_geometrias, auditar_formula):
         fn()
     cores = {"ERRO": "\033[31m", "AVISO": "\033[33m", "OK": "\033[32m"} if sys.stdout.isatty() else {}
     fim = "\033[0m" if cores else ""

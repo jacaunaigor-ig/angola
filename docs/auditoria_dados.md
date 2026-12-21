@@ -99,7 +99,7 @@ As províncias têm mais votos do que o país inteiro. Com esta soma a abstenç�
 - **M1. Proveniência da malha provincial.** O README atribui-a a «OpenStreetMap / HDX / IGCA»; o ficheiro diz `origem: geo_angola` e os metadados dizem geoBoundaries (US Census Bureau, 2021, domínio público). É uma compilação de terceiros, não um dado oficial angolano. O rótulo OFICIAL é discutível.
 - **M2. Licença.** `ATTRIBUTION.md` diz CC BY 4.0; `geoBoundaries-AGO-ADM1-metaData.json` diz Public Domain. Manter a atribuição CC BY é seguro; vale uniformizar o texto.
 - **M3. Referência não verificável.** O JSON de 2022 cita «Diário da República I Série n.º 164». Não consegui confirmá-lo.
-- **M4. Base censitária antiga.** A população declara base RGPH 2014 e projecção publicada em 2023. Se já existir recenseamento mais recente publicado pelo INE, deve ser confirmado e actualizado (não verifiquei).
+- **M4. Base censitária antiga.** A população declara base RGPH 2014 e projecção publicada em 2023. **Confirmado:** o INE publicou os Resultados Definitivos do RGPH-2024 (população residente a 19-09-2024: **36 604 681**, 21 províncias da Lei 14/24). A projecção do repositório (35 121 734) fica 4,1 % abaixo. O Quadro 11 está transcrito em `data/raw/populacao_rgph2024_ine.json` (OFICIAL; Σ das 21 províncias = total nacional) e `scripts/auditar_dados.py` compara-o com a projecção. Falta migrar a sala para esta base.
 - **B1. 26 MB sem uso.** `populated_places.geojson` pesa 26 MB no repositório e não é importado por nenhum código.
 - **B2. Controlo de qualidade do ETL cego.** `relatorio_qualidade_carga.json` aprova com restrições sem testar somas nem coerência entre ficheiros. O script desta auditoria cobre esse vazio.
 
@@ -140,3 +140,11 @@ AVISO GEO-MUN   17/36 municípios operacionais sem população.
 ERRO  FORMULA   O score usa a MÉDIA …, mas a interface e o README mostram um PRODUTO.
 AVISO DEFAULTS  custo_logistico.py inventa valores em falta: juventude=60, abstenção=50, custo logístico=2,50.
 ```
+
+
+## Pesquisa de fontes oficiais (CNE / INE)
+
+- **INE (obtido):** relatório «Resultados Definitivos RGPH-2024», <https://ine.gov.ao/Arquivos/arquivosCarregados/Carregados/Publicacao_638996687409619846.pdf>. Total 36 604 681 (homens 17 931 985; mulheres 18 672 696); censo de 2014: 25 789 024. Quadro 11 transcrito (ver acima).
+- **Luanda:** 8 816 297 na divisão de 2024 (sem Icolo e Bengo, 1 372 670); 10 188 967 na divisão antiga. A soma dos municípios do repositório (10 200 000) bate com a divisão antiga, não com os 9 300 000 da província, o que explica o erro POP-MUN: a província está desactualizada, não os municípios.
+- **Nova divisão:** 21 províncias (Icolo e Bengo, Moxico Leste, Cubango e Cuando são novas). A sala e a malha DPA 2024 devem ser reconciliadas com esta lista.
+- **CNE (não obtido):** `resultados2022eleicoesgerais.cne.ao` recusa a ligação a partir desta sessão (connection reset), pelo que o erro C1 (votos provinciais de 2022) continua por resolver. Os totais nacionais definitivos de notícias (MPLA 51,17 %, UNITA 43,95 %) são coerentes com a série; uma fonte jornalística cita 3 162 801 votos MPLA contra 3 209 429 no repositório, sem confirmação oficial. Para fechar C1 é preciso o edital/acta por província da CNE.
