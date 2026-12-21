@@ -9,6 +9,7 @@ Ctrl+C pára tudo. Sem PostgreSQL funciona o modo «consulta CNE».
 
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -27,6 +28,25 @@ WIN = os.name == "nt"
 def falhar(msg: str) -> None:
     print(f"\n✗ {msg}\n", file=sys.stderr)
     sys.exit(1)
+
+
+def porta_ocupada(porta: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", porta)) == 0
+
+
+def verificar_portas() -> None:
+    """Um servidor antigo na mesma porta faria o browser mostrar a versão velha sem aviso."""
+    for porta, nome in ((8000, "API"), (5173, "sala")):
+        if porta_ocupada(porta):
+            ajuda = (
+                f"  Windows:  netstat -ano | findstr :{porta}   e depois   taskkill /PID <número> /F\n"
+                f"  Mac/Linux: lsof -i :{porta}   e depois   kill <PID>"
+            )
+            falhar(f"A porta {porta} ({nome}) já está em uso, provavelmente por uma versão antiga "
+                   f"ainda a correr. Feche-a e volte a correr este script.\n{ajuda}\n"
+                   "  Ou simplesmente feche todas as janelas de terminal onde arrancou a sala.")
 
 
 def correr(cmd, **kw):
@@ -62,9 +82,10 @@ def main() -> None:
     correr([npm, "install", "--no-audit", "--no-fund"], cwd=WEB)
 
     print("4/4 A arrancar")
+    verificar_portas()
     env = {**os.environ, "PYTHONPATH": f"{ROOT}{os.pathsep}{BACKEND}"}
     api = subprocess.Popen([py, "-m", "uvicorn", "app.main:app", "--port", "8000"], cwd=BACKEND, env=env)
-    sala = subprocess.Popen([npm, "run", "dev", "--", "--port", "5173"], cwd=WEB)
+    sala = subprocess.Popen([npm, "run", "dev", "--", "--port", "5173", "--strictPort"], cwd=WEB)
     try:
         for _ in range(60):
             try:
