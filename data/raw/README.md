@@ -81,3 +81,6 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 - **Fonte:** INE, Resultados Definitivos do RGPH-2024 (2025), Quadro 11. **Proveniência: OFICIAL.**
 - 21 províncias (Lei 14/24), total 36 604 681 em 19-09-2024. Valores como impressos (5 províncias com homens+mulheres ±1 face ao total, no próprio PDF).
 - Alimenta a sala (`populacao_total` das malhas DPA 2016 e 2024). `populacao_projecoes_ine.json` (base RGPH 2014, ESTIMADO) só fornece 18+ e juventude para 8 províncias.
+
+### Correcção de `resultados_eleitorais_cne_2022.json` (alinhamento com a tabela publicada)
+Percentagens MPLA/UNITA e deputados de 15 províncias foram corrigidos a partir de `resultados_cne_2022_provincias_partidos.json`. Votos MPLA/UNITA = % × votos válidos (ESTIMADO); eleitores, votantes e abstenção provinciais continuam por conferir com a acta.
