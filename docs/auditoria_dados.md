@@ -165,3 +165,11 @@ Nova aba «Panorama» e `GET /api/eleicoes/panorama`: deputados, votos e % de to
 - Luanda na tabela é o valor provisório (62,6/33,3); o definitivo noticiado é 62,25/33,62.
 - `scripts/auditar_dados.py` passa a assinalar estas diferenças (CNE-PCT, CNE-DEP).
 - Falta: confirmar contra o portal da CNE ou a acta; os votos absolutos por província continuam sem fonte.
+
+## Votos absolutos por província (2022)
+
+- Fonte: tabelas por província da Wikipédia em português (citando a CNE), confrontadas com o Novo Jornal de 26-08-2022 (<https://novojornal.co.ao/politica/detalhe/eleicoes-a-votacao-dos-angolanos-provincia-a-provincia-segundo-a-cne-30431.html>): os votos de MPLA e UNITA coincidem em 16 das 18 províncias (Luanda e Cabinda diferem porque o jornal usa valores provisórios com 93,7 % apurado). O portal da CNE continua inacessível.
+- `resultados_eleitorais_cne_2022.json` passa a ter, por província, votos MPLA/UNITA, votantes, votos válidos (= votantes − inválidos), eleitorado e abstenção da tabela. Percentagem = votos/válidos. Cabinda e Bengo: a fonte repete aí o número de votantes no lugar do eleitorado, que foi derivado de votantes ÷ participação (ESTIMADO).
+- Auditoria (antes → depois): Σ votos MPLA +6,6 % → −0,9 %; UNITA +13,9 % → −0,5 %; votantes +10,3 % → −1,2 %; votos válidos +9,4 % → −1,5 %; eleitorado −1,2 % → −3,0 % (pior porque Cabinda e Bengo são derivados; o resto vem da fonte). Os consulados (5 613 MPLA; 5 201 UNITA; 11 445 votantes) estão em `metadados.consulados`.
+- Resíduo: Σ votantes é 6,38 M contra 6,45 M no total nacional da série (diferença de 1,2 %), e os válidos 1,5 % abaixo. Não explicado sem a acta; pode ser a definição de votantes (brancos e nulos).
+- Luanda: % sobre válidos dá 34,2/63,3; a % definitiva publicada é 33,62/62,25 (denominador diferente). Não altera o zonamento.

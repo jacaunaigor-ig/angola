@@ -35,7 +35,7 @@ Detalhes e decisões em [docs/arquitetura.md](docs/arquitetura.md). Superfícies
 
 ## Arranque rápido
 
-**Mais simples (um comando):** `python scripts/iniciar_local.py` (Windows: `py scripts\iniciar_local.py`). Verifica Python 3.11–3.13 e Node 20+, instala o necessário, arranca API e sala e abre o browser em `http://localhost:5173`.
+**Mais simples (um comando):** `python scripts/iniciar_local.py` (Windows: `py scripts\iniciar_local.py` ou duplo clique em `iniciar_local.bat`). Atenção: `npm run dev` sozinho arranca só a sala, sem API; no PowerShell 5.1 não use `&&`. Verifica Python 3.11–3.13 e Node 20+, instala o necessário, arranca API e sala e abre o browser em `http://localhost:5173`.
 
 Requisitos: Python 3.11+, Node 20+ e, para as rotas de campanha, PostgreSQL 16 com PostGIS.
 

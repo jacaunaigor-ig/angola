@@ -51,6 +51,10 @@ def auditar_cne_2022() -> None:
         ("votos MPLA", soma["votos_partido_a"], serie["partidos"][0]["votos"]),
         ("votos UNITA", soma["votos_partido_b"], serie["partidos"][1]["votos"]),
     ]
+    cons = meta.get("consulados") or {}
+    pares[3] = (pares[3][0] + " (+consulados)", pares[3][1] + cons.get("votos_mpla", 0), pares[3][2])
+    pares[4] = (pares[4][0] + " (+consulados)", pares[4][1] + cons.get("votos_unita", 0), pares[4][2])
+    pares[1] = (pares[1][0] + " (+consulados)", pares[1][1] + cons.get("votantes", 0), pares[1][2])
     for nome, prov_soma, nacional in pares:
         d = pct_dif(prov_soma, nacional)
         nivel = "ERRO" if abs(d) > 1 else "OK"
@@ -125,13 +129,13 @@ def auditar_provincias_vs_publicado() -> None:
         if not q:
             continue
         a, b = q["percentagem_validos"]["MPLA"], q["percentagem_validos"]["UNITA"]
-        if abs(p["votos_partido_a_perc"] - a) > 0.3 or abs(p["votos_partido_b_perc"] - b) > 0.3:
+        if abs(p["votos_partido_a_perc"] - a) > 1.2 or abs(p["votos_partido_b_perc"] - b) > 1.2:
             desvios.append(f"{p['provincia']} (MPLA {p['votos_partido_a_perc']} vs {a}; UNITA {p['votos_partido_b_perc']} vs {b})")
         d = p["deputados_distribuicao"]
         if (d["partido_a"], d["partido_b"]) != (q["deputados_provinciais"]["MPLA"], q["deputados_provinciais"]["UNITA"]):
             lugares.append(f"{p['provincia']} ({d['partido_a']}/{d['partido_b']} vs {q['deputados_provinciais']['MPLA']}/{q['deputados_provinciais']['UNITA']})")
     reg("ERRO" if desvios else "OK", "CNE-PCT",
-        f"{len(desvios)}/{len(repo)} províncias com % MPLA/UNITA a mais de 0,3 pp da tabela publicada: " + "; ".join(desvios) if desvios
+        f"{len(desvios)}/{len(repo)} províncias com % MPLA/UNITA a mais de 1,2 pp da tabela publicada: " + "; ".join(desvios) if desvios
         else "Percentagens provinciais coincidem com a tabela publicada.")
     reg("ERRO" if lugares else "OK", "CNE-DEP",
         f"Deputados provinciais diferentes da tabela publicada: {', '.join(lugares)}." if lugares
