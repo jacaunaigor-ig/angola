@@ -18,7 +18,7 @@ export default defineConfig({
             if (res && !res.writableEnded) {
               res.end(
                 JSON.stringify({
-                  detail: "API indisponível em http://127.0.0.1:8000. Arranque o uvicorn.",
+                  detail: "API indisponível em http://127.0.0.1:8000. A sala sozinha não basta: na pasta do projecto corra «python scripts/iniciar_local.py» (Windows: iniciar_local.bat), que arranca a API e a sala.",
                 }),
               );
             }
