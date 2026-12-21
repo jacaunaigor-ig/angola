@@ -8,7 +8,7 @@ Plataforma B2B de inteligência territorial para campanhas eleitorais angolanas:
 
 1. **Honestidade dos dados.** Todo número mostra a origem: `OFICIAL` (CNE, INE), `ESTIMADO` (projecção documentada), `SIMULADO` (demonstração ou cenário) ou `PROVISORIO`. Nada é inventado para preencher lacunas; as lacunas ficam declaradas nos próprios ficheiros e no painel.
 2. **Privacidade (Lei n.º 22/11).** Coordenadas de campo são perturbadas em ~110 m, não se gravam nomes, BI nem preferências individuais, e o canal do eleitor **nunca** consulta o caderno eleitoral. Telefones são mascarados e guardados só como hash.
-3. **IA propõe, pessoa decide.** Discursos são sempre `RASCUNHO`; promessas saem marcadas `[PROMESSA — REVISAR]` e exigem aprovação do comité.
+3. **IA propõe, pessoa decide.** Qualquer texto gerado é `RASCUNHO` e exige revisão humana.
 4. **Matemática auditável.** Zonamento: `margem = % partido − % oponente` (≥ 15 bastião, ≤ −15 oposição). Prioridade: `((potencial + competitividade) ÷ 2) ÷ custo logístico^0,65 × 1,35` (fator de escala empírico; dados em falta não são inventados, saem do cálculo e ficam assinalados). As fórmulas aparecem na interface.
 5. **Prova com valor jurídico.** Cada ata é assinada com Ed25519 no aparelho do delegado, leva o SHA-256 da fotografia e é verificada pela API antes de entrar.
 
@@ -115,3 +115,8 @@ tests/          Testes do motor analítico, outbox móvel e arquivo Node
 - [Como contribuir](CONTRIBUTING.md)
 - [Licença](LICENSE)
 - [Atribuições cartográficas](ATTRIBUTION.md)
+
+
+## Mídias (actualização diária)
+
+A aba **Mídias** lê a imprensa pública (cinco pesquisas do Google Notícias), renova a cada 6 h e regista um ponto por dia em `data/cache/leitura_historico.json` (a API renova em segundo plano; `LEITURA_REFRESH_HORAS=0` desliga). Mostra manchetes de 24 h e 7 dias, presença de cada partido, temas do dia, evolução diária, pauta, calendário de conteúdo e desempenho por canal (inserido pela equipa; as plataformas não são lidas). Os módulos Planos, Discursos e Eleitor foram retirados da interface; os endpoints continuam na API.

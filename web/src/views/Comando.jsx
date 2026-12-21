@@ -300,8 +300,8 @@ function DecisaoAnalista({ foco, onDecidir, onNota }) {
             </li>
           )}
         </ol>
-        <button type="button" className="ghost" style={{ marginTop: "8px" }} onClick={() => { window.location.hash = "redes"; }}>
-          Abrir redes e o lado da sala
+        <button type="button" className="ghost" style={{ marginTop: "8px" }} onClick={() => { window.location.hash = "midias"; }}>
+          Abrir mídias e o lado da sala
         </button>
       </div>
     </>

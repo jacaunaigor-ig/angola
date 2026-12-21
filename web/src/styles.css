@@ -1407,3 +1407,20 @@ a.ghost { display: inline-flex; align-items: center; justify-content: center; te
 .pan-avisos { margin: 0 0 14px; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 @media (max-width: 640px) { .pan-linha { grid-template-columns: 1fr; gap: 4px; } }
 .pan-tabela thead tr:first-child th[colspan] { text-align: center; }
+
+/* Mídias: presença, calendário, desempenho */
+.pres-lista { display: grid; gap: 8px; }
+.pres-linha { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 13px; }
+.pres-barras { position: relative; height: 14px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+.pres-barras b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+.pres-linha em { font-style: normal; font-family: var(--font-mono); color: var(--muted); white-space: nowrap; }
+.cal-semana { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 12px; }
+.cal-dia { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+.cal-dia.hoje { border-color: var(--accent); }
+.cal-dia h4 { margin: 0 0 6px; font-size: 12.5px; text-transform: capitalize; }
+.cal-dia ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cal-dia li { font-size: 12.5px; }
+.cal-dia li p { margin: 2px 0 4px; overflow-wrap: anywhere; }
+.cal-dia li.feito p, .cal-dia li.feito strong { opacity: 0.55; text-decoration: line-through; }
+.cal-dia label { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 640px) { .pres-linha { grid-template-columns: 70px minmax(0, 1fr); } .pres-linha em { grid-column: 1 / -1; } }

@@ -247,7 +247,7 @@ export default function DiaD({ plano, sessao }) {
           <Aviso>{erro}</Aviso>
           {!sessao.ativa && (
             <Vazio>
-              Sessão não iniciada. Utilize o formulário da aba Discursos para autenticar a sua campanha e consultar as atas recebidas.
+              Sessão não iniciada. Use «Entrar» no cabeçalho para autenticar a sua campanha e consultar as atas recebidas.
             </Vazio>
           )}
           {sessao.ativa && !apuramento && !erro && (

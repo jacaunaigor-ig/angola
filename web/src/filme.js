@@ -32,28 +32,15 @@ export const PASSOS_FILME = [
     fala: "Apuramento paralelo com geofence, SHA-256 da fotografia e assinatura Ed25519 no aparelho do delegado.",
   },
   {
-    aba: "planos",
-    plano: "NACIONAL",
+    aba: "midias",
     ms: 6500,
-    titulo: "Planos comerciais",
-    fala: "Três SKUs: Municipal 4,8 M, Provincial 18,5 M e Nacional 62 M AOA. O âmbito fecha módulos — o Dia D exige Provincial ou Nacional.",
-  },
-  {
-    aba: "discurso",
-    ms: 6000,
-    titulo: "Discursos",
-    fala: "A IA propõe, a pessoa decide. Toda minuta nasce RASCUNHO; promessas levam o selo [PROMESSA — REVISAR].",
-  },
-  {
-    aba: "eleitor",
-    ms: 6500,
-    titulo: "Canal do eleitor",
-    fala: "WhatsApp sem caderno eleitoral. Telefone só em hash, queixas de água e energia para a sala de comando.",
+    titulo: "Mídias",
+    fala: "Manchetes e redes lidas todos os dias: presença de cada partido, temas do dia e calendário de conteúdo.",
   },
   {
     aba: "comando",
     ms: 5000,
     titulo: "GPS Eleitoral · Angola 2027",
-    fala: "Consulta CNE para a reunião comercial; sessão da campanha para atas, discursos e operação. Fim da volta.",
+    fala: "Consulta CNE para a reunião comercial; sessão da campanha para atas e operação. Fim da volta.",
   },
 ];

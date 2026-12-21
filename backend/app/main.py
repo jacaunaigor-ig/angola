@@ -14,6 +14,30 @@ from .routers import auth, health, legacy, leitura, plans, visits, whatsapp
 from .settings import Settings, get_settings
 
 
+def _iniciar_refresco_leitura():
+    """Renova a leitura de mídias em segundo plano, para o histórico diário crescer sem ninguém abrir a página.
+    LEITURA_REFRESH_HORAS=0 desliga (testes)."""
+    import asyncio
+    import os
+
+    from .leitura_semanal import montar_leitura
+
+    horas = float(os.environ.get("LEITURA_REFRESH_HORAS", "6") or 0)
+    if horas <= 0:
+        return None
+
+    async def ciclo() -> None:
+        await asyncio.sleep(5)
+        while True:
+            try:
+                await asyncio.to_thread(montar_leitura)
+            except Exception:
+                logger.warning("Leitura de mídias: renovação em segundo plano falhou.", exc_info=False)
+            await asyncio.sleep(horas * 3600)
+
+    return asyncio.create_task(ciclo())
+
+
 def create_app(
     settings: Settings | None = None,
     pool: ConnectionPool | None = None,
@@ -24,6 +48,16 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with _lifespan_base(app):
+            tarefa = _iniciar_refresco_leitura()
+            try:
+                yield
+            finally:
+                if tarefa:
+                    tarefa.cancel()
+
+    @asynccontextmanager
+    async def _lifespan_base(app: FastAPI) -> AsyncIterator[None]:
         if not require_database and pool is None:
             app.state.db_pool = None
             app.state.db_ready = False

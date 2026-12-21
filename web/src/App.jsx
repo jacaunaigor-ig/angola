@@ -6,13 +6,10 @@ import {
   IconeDashboard,
   IconeDesktop,
   IconeDiaD,
-  IconeDiscursos,
-  IconeEleitor,
   IconeFechar,
   IconeHondt,
   IconeMenu,
   IconeMobile,
-  IconePlanos,
   IconeRedes,
 } from "./components/Icones.jsx";
 import FilmeNarra from "./components/FilmeNarra.jsx";
@@ -22,13 +19,10 @@ import { useDadosGlobais, useTerritorio } from "./hooks/useDadosBase.js";
 import { useSessao } from "./hooks/useSessao.js";
 const Comando = lazy(() => import("./views/Comando.jsx"));
 const DiaD = lazy(() => import("./views/DiaD.jsx"));
-const Discursos = lazy(() => import("./views/Discursos.jsx"));
-const Eleitor = lazy(() => import("./views/Eleitor.jsx"));
 import Entrada from "./views/Entrada.jsx";
 const Hondt = lazy(() => import("./views/Hondt.jsx"));
 const Panorama = lazy(() => import("./views/Panorama.jsx"));
-const Planos = lazy(() => import("./views/Planos.jsx"));
-const Redes = lazy(() => import("./views/Redes.jsx"));
+const Midias = lazy(() => import("./views/Midias.jsx"));
 
 const CONSULTA_KEY = "warroom_consulta";
 
@@ -50,14 +44,10 @@ const DECISAO = [
   ["comando", "Dashboard", "Mapa e campanha", IconeDashboard],
   ["panorama", "Panorama", "Partidos e 2027", IconeHondt],
   ["hondt", "Hondt", "Cadeiras provinciais", IconeHondt],
+  ["midias", "Mídias", "Redes e imprensa, dia a dia", IconeRedes],
   ["diad", "Dia D", "Apuramento", IconeDiaD],
 ];
-const APOIO = [
-  ["redes", "Redes", "Qualquer lista", IconeRedes],
-  ["planos", "Planos", "Contratação", IconePlanos],
-  ["discurso", "Discursos", "Revisão humana", IconeDiscursos],
-  ["eleitor", "Eleitor", "WhatsApp", IconeEleitor],
-];
+const APOIO = [];
 const ABAS = [...DECISAO, ...APOIO];
 
 function abaInicial() {
@@ -297,7 +287,7 @@ export default function App() {
               </button>
             ))}
 
-            <p className="nav-rotulo">Apoio</p>
+            {APOIO.length > 0 && <p className="nav-rotulo">Apoio</p>}
             {APOIO.map(([id, nome, nota, Icone]) => (
               <button
                 key={id}
@@ -438,10 +428,7 @@ export default function App() {
           )}
           {aba === "panorama" && <Panorama />}
           {aba === "diad" && <DiaD plano={plano} sessao={sessao} />}
-          {aba === "redes" && <Redes />}
-          {aba === "planos" && <Planos planos={dados.planos} plano={plano} setPlano={mudarPlano} />}
-          {aba === "discurso" && <Discursos plano={plano} sessao={sessao} />}
-          {aba === "eleitor" && <Eleitor />}
+          {aba === "midias" && <Midias />}
           </Suspense>
         </ErrorBoundary>
       </div>
@@ -474,6 +461,15 @@ export default function App() {
           >
             <span className="dock-icon"><IconeHondt size={20} /></span>
             <span className="dock-label">Hondt</span>
+          </button>
+
+          <button
+            type="button"
+            className={aba === "midias" ? "dock-item activa" : "dock-item"}
+            onClick={() => mudarAba("midias")}
+          >
+            <span className="dock-icon"><IconeRedes size={20} /></span>
+            <span className="dock-label">Mídias</span>
           </button>
 
           <button
