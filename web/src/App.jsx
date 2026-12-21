@@ -261,8 +261,8 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <IconeAngolaEmblema size={26} />
               <div>
-                <p className="eyebrow">Angola 2027</p>
-                <strong>Sala de comando</strong>
+                <p className="eyebrow">Inteligência política</p>
+                <strong>GPS Eleitoral · Angola 2027</strong>
               </div>
             </div>
           </div>
@@ -326,8 +326,8 @@ export default function App() {
             <div className="produto-marca">
               {isMobileView && <IconeAngolaEmblema size={22} />}
               <div className="produto-marca-texto">
-                <p className="eyebrow">GPS Eleitoral · Angola 2027</p>
-                <span className="produto-versao">Versão Comercial 2.0</span>
+                <p className="eyebrow">Sala de comando · Angola 2027</p>
+                <span className="produto-versao">Versão 2.0</span>
               </div>
             </div>
             <h1>{actual[1]}</h1>
@@ -481,14 +481,16 @@ export default function App() {
             <span className="dock-label">Dia D</span>
           </button>
 
+          {(laboratorio || APOIO.length > 0) && (
           <button
-            type="button"
-            className={menuAberto || abaDeApoioActiva ? "dock-item activa" : "dock-item"}
-            onClick={() => setMenuAberto((v) => !v)}
-          >
-            <span className="dock-icon"><IconeMenu size={20} /></span>
-            <span className="dock-label">{abaDeApoioActiva ? actual[1] : "Mais"}</span>
-          </button>
+              type="button"
+              className={menuAberto || abaDeApoioActiva ? "dock-item activa" : "dock-item"}
+              onClick={() => setMenuAberto((v) => !v)}
+            >
+              <span className="dock-icon"><IconeMenu size={20} /></span>
+              <span className="dock-label">{abaDeApoioActiva ? actual[1] : "Mais"}</span>
+            </button>
+          )}
         </nav>
       )}
 

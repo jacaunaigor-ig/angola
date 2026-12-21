@@ -232,6 +232,20 @@ export function DesempenhoRedes() {
         <label>Seguidores<input type="number" min="0" value={f.seguidores} onChange={(e) => setF({ ...f, seguidores: e.target.value })} /></label>
         <button className="primary" type="submit">Registar</button>
       </form>
+      {porCanal.length > 0 && (
+        <section className="kpis quatro" aria-label="Resumo do desempenho">
+          <Kpi rotulo="Alcance total" valor={fmtInt(porCanal.reduce((s, c) => s + c.alcance, 0))} />
+          <Kpi rotulo="Maior alcance" valor={porCanal[0].canal} />
+          <Kpi
+            rotulo="Melhor interacção"
+            valor={(() => {
+              const m = [...porCanal].filter((c) => c.alcance > 0).sort((a, b) => b.interaccoes / b.alcance - a.interaccoes / a.alcance)[0];
+              return m ? `${m.canal} ${((m.interaccoes / m.alcance) * 100).toFixed(1)}%` : "—";
+            })()}
+          />
+          <Kpi rotulo="Registos" valor={reg.length} />
+        </section>
+      )}
       {porCanal.length === 0 ? (
         <p className="muted">Ainda sem registos. Insira o alcance do dia por canal para ver a comparação.</p>
       ) : (
@@ -249,6 +263,9 @@ export function DesempenhoRedes() {
         </div>
       )}
       {reg.length > 0 && (
+        <button type="button" className="ghost" style={{ marginTop: 10 }} onClick={() => exportarCsv(reg)}>Exportar CSV</button>
+      )}
+      {reg.length > 0 && (
         <ul className="rede-lista">
           {reg.slice(0, 6).map((r) => (
             <li key={r.id}>
@@ -263,4 +280,154 @@ export function DesempenhoRedes() {
       )}
     </Cartao>
   );
+}
+
+/* ---------- Leitura analítica do dia ---------- */
+
+const PARADAS = new Set(("para pelo pela pelos pelas como mais menos entre sobre contra apos ante desde numa num uma uns umas dos das nos nas "
+  + "que com sem por seu sua seus suas esta este estes estas isso essa esse aquele aquela foi sao ser tem tinha tambem muito ainda "
+  + "ano anos dia dias hoje ontem pode podem vai vao quer disse diz afirma angola angolano angolana angolanos angolanas luanda governo").split(" "));
+const semAcento = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+function dentroDe(item, horas) {
+  return item.ts && Date.now() - new Date(item.ts).getTime() <= horas * 3600e3;
+}
+
+export function AlertasDoDia({ leitura }) {
+  if (!leitura) return null;
+  const r = leitura.resumo;
+  const hist = (leitura.historico || []).slice(0, -1); // sem o dia de hoje
+  const alertas = [];
+  const horasDesde = (Date.now() - new Date(leitura.gerada_em).getTime()) / 3600e3;
+  if (horasDesde > 12) alertas.push({ tipo: "warn", texto: `A leitura tem ${Math.round(horasDesde)} h. A renovação automática pode ter falhado: use «Actualizar agora».` });
+  if (r && r.manchetes_24h === 0) alertas.push({ tipo: "warn", texto: "Sem manchetes nas últimas 24 h na recolha. Pode ser falha da fonte e não silêncio da imprensa." });
+  if (r && hist.length >= 3) {
+    r.temas_24h.forEach((t) => {
+      const base = hist.reduce((s, d) => s + (d.temas?.[t.id] || 0), 0) / hist.length;
+      if (t.manchetes >= 2 && t.manchetes >= base * 1.5 + 1) {
+        alertas.push({ tipo: "info", texto: `Tema «${t.nome}» acima do normal: ${t.manchetes} manchetes em 24 h (média dos dias anteriores: ${base.toFixed(1)}).` });
+      }
+    });
+    r.partidos.forEach((p) => {
+      const base = hist.reduce((s, d) => s + (d.partidos?.[p.sigla] || 0), 0) / hist.length;
+      if (p.hoje >= 3 && p.hoje >= base * 1.5 + 1) {
+        alertas.push({ tipo: "info", texto: `${p.sigla} citado ${p.hoje} vezes hoje, acima da média de ${base.toFixed(1)}.` });
+      }
+    });
+  } else if (r) {
+    alertas.push({ tipo: "neutro", texto: `Os alertas de variação precisam de pelo menos 3 dias de histórico (há ${hist.length}).` });
+  }
+  if (alertas.length === 0) alertas.push({ tipo: "ok", texto: "Sem variações relevantes face aos dias anteriores." });
+  return (
+    <Cartao titulo="Alertas do dia" nota="Desvios face à média dos dias guardados. Servem para olhar, não para decidir." acao={<Selo tipo="ESTIMADO" />}>
+      <ul className="alertas">
+        {alertas.map((a) => (
+          <li key={a.texto} className={`alerta alerta-${a.tipo}`}>{a.texto}</li>
+        ))}
+      </ul>
+    </Cartao>
+  );
+}
+
+export function QuemPauta({ leitura }) {
+  const itens = (leitura?.manchetes || []).filter((i) => dentroDe(i, 24 * 7));
+  if (!itens.length) return null;
+  const ladoDe = (fonte) => {
+    const f = semAcento(fonte);
+    const c = (leitura.canais || []).find((x) => f.includes(semAcento(x.nome)) || semAcento(x.nome).includes(f));
+    return c ? c.lado : "Outras fontes";
+  };
+  const cont = new Map();
+  const fontes = new Map();
+  itens.forEach((i) => {
+    cont.set(ladoDe(i.fonte), (cont.get(ladoDe(i.fonte)) || 0) + 1);
+    fontes.set(i.fonte, (fontes.get(i.fonte) || 0) + 1);
+  });
+  const lados = [...cont.entries()].sort((a, b) => b[1] - a[1]);
+  const topFontes = [...fontes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (
+    <Cartao titulo="Quem pauta" nota="Origem das manchetes recolhidas nos últimos 7 dias. Mostra a amostra, não a audiência." acao={<Selo tipo="ESTIMADO" />}>
+      <div className="pres-lista">
+        {lados.map(([lado, n]) => (
+          <div key={lado} className="pres-linha">
+            <span>{lado}</span>
+            <div className="pres-barras"><b style={{ width: `${(n / itens.length) * 100}%`, background: "var(--accent)" }} /></div>
+            <em>{n} · {Math.round((n / itens.length) * 100)}%</em>
+          </div>
+        ))}
+      </div>
+      <p className="muted" style={{ marginTop: 10 }}>
+        Fontes mais presentes: {topFontes.map(([f, n]) => `${f} (${n})`).join(" · ")}.
+      </p>
+    </Cartao>
+  );
+}
+
+export function PalavrasEmAlta({ leitura }) {
+  const todos = leitura?.manchetes || [];
+  const horas = todos.some((i) => dentroDe(i, 24)) ? 24 : 24 * 7;
+  const itens = todos.filter((i) => dentroDe(i, horas));
+  const cont = new Map();
+  itens.forEach((i) => {
+    new Set(semAcento(i.titulo).split(/[^a-z0-9-]+/).filter((w) => w.length >= 4 && !PARADAS.has(w))).forEach((w) => cont.set(w, (cont.get(w) || 0) + 1));
+  });
+  const top = [...cont.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  if (!top.length) return null;
+  const max = top[0][1];
+  return (
+    <Cartao titulo="Palavras em alta" nota={`Termos que se repetem nas manchetes das últimas ${horas === 24 ? "24 h" : "7 dias"}.`} acao={<Selo tipo="ESTIMADO" />}>
+      <div className="nuvem">
+        {top.map(([w, n]) => (
+          <span key={w} className="termo" style={{ fontSize: `${12 + (n / max) * 8}px` }}>{w} <sup>{n}</sup></span>
+        ))}
+      </div>
+    </Cartao>
+  );
+}
+
+export function BriefingDoDia({ leitura }) {
+  const [copiado, setCopiado] = useState(false);
+  const r = leitura?.resumo;
+  if (!r) return null;
+  const data = new Date(leitura.gerada_em).toLocaleDateString("pt-PT", { weekday: "long", day: "2-digit", month: "long", timeZone: "Africa/Luanda" });
+  const partidos = [...r.partidos].filter((p) => p.hoje > 0).sort((a, b) => b.hoje - a.hoje).map((p) => `${p.sigla} ${p.hoje}`).join(", ") || "nenhum citado";
+  const topo = (leitura.manchetes || []).filter((i) => dentroDe(i, 24)).slice(0, 5);
+  const texto = [
+    `BRIEFING DE MÍDIAS — ${data}`,
+    `Manchetes recolhidas: ${r.manchetes_24h} nas últimas 24 h; ${r.manchetes_7d} em 7 dias.`,
+    `Temas do dia: ${r.temas_24h.map((t) => `${t.nome} (${t.manchetes})`).join(", ") || "sem tema dominante"}.`,
+    `Partidos citados (24 h): ${partidos}.`,
+    topo.length ? "Manchetes:" : "",
+    ...topo.map((i) => `- ${i.titulo} (${i.fonte})`),
+    "",
+    "Fonte: imprensa pública (Google Notícias). Contagem de palavras; não é sondagem.",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      /* sem permissão de área de transferência: o texto abaixo pode ser copiado à mão */
+    }
+  }
+  return (
+    <Cartao
+      titulo="Briefing do dia"
+      nota="Resumo pronto para enviar à equipa. Revisão humana antes de circular."
+      acao={<button type="button" className="primary" onClick={copiar}>{copiado ? "Copiado" : "Copiar briefing"}</button>}
+    >
+      <pre className="briefing-texto">{texto}</pre>
+    </Cartao>
+  );
+}
+
+export function exportarCsv(registos) {
+  const linhas = ["data,canal,alcance,interaccoes,seguidores", ...registos.map((r) => [r.data, r.canal, r.alcance, r.interaccoes, r.seguidores].join(","))];
+  const url = URL.createObjectURL(new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "desempenho_redes.csv";
+  a.click();
+  URL.revokeObjectURL(url);
 }

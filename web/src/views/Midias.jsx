@@ -19,7 +19,7 @@ import {
 import { Aviso, Cartao, Selo } from "../components/ui.jsx";
 import { useCampo } from "../hooks/useCampo.js";
 import { useLeitura } from "../hooks/useLeitura.js";
-import { CalendarioConteudo, DesempenhoRedes, EvolucaoDiaria, PainelDiario, PresencaPartidos } from "../components/MidiasExtras.jsx";
+import { AlertasDoDia, BriefingDoDia, CalendarioConteudo, DesempenhoRedes, EvolucaoDiaria, PainelDiario, PalavrasEmAlta, PresencaPartidos, QuemPauta } from "../components/MidiasExtras.jsx";
 
 const VAZIO = {
   canal: "TikTok",
@@ -115,8 +115,14 @@ export default function Midias() {
       </Cartao>
 
       <PainelDiario estado={leitura} />
-      <PresencaPartidos resumo={leitura.leitura?.resumo} />
+      <AlertasDoDia leitura={leitura.leitura} />
+      <div className="grid-2">
+        <PresencaPartidos resumo={leitura.leitura?.resumo} />
+        <QuemPauta leitura={leitura.leitura} />
+      </div>
+      <PalavrasEmAlta leitura={leitura.leitura} />
       <EvolucaoDiaria historico={leitura.leitura?.historico} />
+      <BriefingDoDia leitura={leitura.leitura} />
       <PlanoSemana estado={leitura} />
       <LeituraSemanal estado={leitura} campo={campo} onRegistar={usarManchete} />
       <CalendarioConteudo temaDoDia={leitura.leitura?.resumo?.temas_24h?.[0]?.nome} />
