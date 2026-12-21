@@ -84,6 +84,8 @@ def main() -> None:
     print("4/4 A arrancar")
     verificar_portas()
     env = {**os.environ, "PYTHONPATH": f"{ROOT}{os.pathsep}{BACKEND}"}
+    # Em local não há PostgreSQL: não esperar 5 s por ele (a sala funciona sem base de dados).
+    env.setdefault("DATABASE_CONNECT_TIMEOUT", "1")
     api = subprocess.Popen([py, "-m", "uvicorn", "app.main:app", "--port", "8000"], cwd=BACKEND, env=env)
     sala = subprocess.Popen([npm, "run", "dev", "--", "--port", "5173", "--strictPort"], cwd=WEB)
     try:
