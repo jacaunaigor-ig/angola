@@ -19,6 +19,7 @@ import {
 import { Aviso, Cartao, Selo } from "../components/ui.jsx";
 import { useCampo } from "../hooks/useCampo.js";
 import { useLeitura } from "../hooks/useLeitura.js";
+import { AlertasDoDia, BriefingDoDia, CalendarioConteudo, DesempenhoRedes, EvolucaoDiaria, PainelDiario, PalavrasEmAlta, PresencaPartidos, QuemPauta } from "../components/MidiasExtras.jsx";
 
 const VAZIO = {
   canal: "TikTok",
@@ -31,7 +32,7 @@ const VAZIO = {
 
 const ORIGENS = ["Estado", "Privado", "Economia", "Independente", "Internacional", "Rede"];
 
-export default function Redes() {
+export default function Midias() {
   const [campo, actualizar] = useCampo();
   const [filtro, setFiltro] = useState("");
   const [rascunho, setRascunho] = useState(VAZIO);
@@ -84,7 +85,7 @@ export default function Redes() {
   return (
     <main className="page">
       <section className="imparcial">
-        <p className="eyebrow">Para a venda</p>
+        <p className="eyebrow">Mídias</p>
         <h2>O GPS cabe em qualquer lado político</h2>
         <p>
           A sala não é do MPLA nem da UNITA. Quem compra escolhe o partido; a CNE, o mapa e as manchetes
@@ -113,8 +114,19 @@ export default function Redes() {
         <p className="muted lado-frase">{fraseLado(campo)}</p>
       </Cartao>
 
+      <PainelDiario estado={leitura} />
+      <AlertasDoDia leitura={leitura.leitura} />
+      <div className="grid-2">
+        <PresencaPartidos resumo={leitura.leitura?.resumo} />
+        <QuemPauta leitura={leitura.leitura} />
+      </div>
+      <PalavrasEmAlta leitura={leitura.leitura} />
+      <EvolucaoDiaria historico={leitura.leitura?.historico} />
+      <BriefingDoDia leitura={leitura.leitura} />
       <PlanoSemana estado={leitura} />
       <LeituraSemanal estado={leitura} campo={campo} onRegistar={usarManchete} />
+      <CalendarioConteudo temaDoDia={leitura.leitura?.resumo?.temas_24h?.[0]?.nome} />
+      <DesempenhoRedes />
 
       <Cartao titulo="Três públicos" nota="O mesmo círculo não se ganha com a mesma frase. Metade do país continua offline.">
         <div className="publicos">
@@ -214,23 +226,23 @@ export default function Redes() {
 function PlanoSemana({ estado }) {
   if (estado.carregando) {
     return (
-      <Cartao titulo="Pauta da semana" nota="Espera as manchetes. Sem elas, não há meio recomendado." acao={<Selo tipo="RASCUNHO" />}>
+      <Cartao titulo="Pauta do dia" nota="Espera as manchetes. Sem elas, não há meio recomendado." acao={<Selo tipo="RASCUNHO" />}>
         <p className="muted">A recolher a leitura pública…</p>
       </Cartao>
     );
   }
   if (!estado.leitura) {
     return (
-      <Cartao titulo="Pauta da semana" nota="Sem leitura, não há pauta." acao={<Selo tipo="RASCUNHO" />}>
+      <Cartao titulo="Pauta do dia" nota="Sem leitura, não há pauta." acao={<Selo tipo="RASCUNHO" />}>
         <p>Não inventes assunto. Quando a leitura voltar, o tema com mais manchetes sugere uma frase por público.</p>
       </Cartao>
     );
   }
-  const plano = planoDaSemana(estado.leitura.temas);
+  const plano = planoDaSemana(estado.leitura.resumo?.temas_24h?.length ? estado.leitura.resumo.temas_24h : estado.leitura.temas);
   return (
     <Cartao
-      titulo="Pauta da semana"
-      nota="Três frases, uma por público. A barra na leitura compara as manchetes recolhidas, não o país."
+      titulo="Pauta do dia"
+      nota="Três frases, uma por público, com base no tema mais citado nas últimas 24 h. Compara manchetes recolhidas, não o país."
       acao={<Selo tipo="RASCUNHO" />}
     >
       <p>{plano.nota}</p>
@@ -249,7 +261,8 @@ function PlanoSemana({ estado }) {
 
 function LeituraSemanal({ estado, campo, onRegistar }) {
   const leitura = estado.leitura;
-  const temas = leitura?.temas || [];
+  const [janela, setJanela] = useState("24h");
+  const temas = (janela === "24h" ? leitura?.resumo?.temas_24h : janela === "7d" ? leitura?.resumo?.temas_7d : leitura?.temas) || [];
   const maximo = Math.max(...temas.map((t) => t.manchetes), 1);
   const quando = leitura?.gerada_em ? new Date(leitura.gerada_em) : null;
   const proxima = leitura?.proxima_em ? new Date(leitura.proxima_em) : null;
@@ -258,7 +271,9 @@ function LeituraSemanal({ estado, campo, onRegistar }) {
   const [mencaoFiltro, setMencaoFiltro] = useState("");
   const [todas, setTodas] = useState(false);
   const ladoEscolhido = termosDoLado(campo?.nosso).length + termosDoLado(campo?.adversario).length > 0;
+  const limite = janela === "24h" ? Date.now() - 864e5 : janela === "7d" ? Date.now() - 7 * 864e5 : 0;
   const manchetes = (leitura?.manchetes || []).filter((item) => {
+    if (limite && !(item.ts && new Date(item.ts).getTime() >= limite)) return false;
     if (tema && !(item.temas || []).includes(tema)) return false;
     if (!mencaoFiltro) return true;
     const codigo = mencaoNoTexto(`${item.titulo || ""} ${item.fonte || ""}`, campo);
@@ -271,8 +286,8 @@ function LeituraSemanal({ estado, campo, onRegistar }) {
 
   return (
     <Cartao
-      titulo="Leitura da semana"
-      nota="Uma vez por semana, para qualquer lista. Palavras nas manchetes públicas, não uma sondagem."
+      titulo="Manchetes"
+      nota="Imprensa pública, renovada várias vezes por dia. Palavras nas manchetes, não uma sondagem."
       acao={<Selo tipo="ESTIMADO" />}
     >
       <Aviso>{estado.erro}</Aviso>
@@ -281,9 +296,9 @@ function LeituraSemanal({ estado, campo, onRegistar }) {
       {leitura && (
         <>
           <p className="muted">
-            {quando ? `Feita em ${quando.toLocaleDateString("pt-PT")}.` : ""}
-            {proxima ? ` A próxima automática é ${proxima.toLocaleDateString("pt-PT")}.` : ""}
-            {leitura.em_cache ? " Esta semana já estava guardada." : ""}
+            {quando ? `Feita em ${quando.toLocaleString("pt-PT", { timeZone: "Africa/Luanda" })}.` : ""}
+            {proxima ? ` Próxima renovação automática depois das ${proxima.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Luanda" })}.` : ""}
+            {leitura.em_cache ? " Leitura guardada, ainda dentro do prazo." : ""}
           </p>
           <p>{leitura.nota}</p>
           <div className="temas-semana">
@@ -298,6 +313,11 @@ function LeituraSemanal({ estado, campo, onRegistar }) {
                 <strong>{item.manchetes}</strong>
                 <i style={{ width: `${Math.round((item.manchetes / maximo) * 100)}%` }} />
               </button>
+            ))}
+          </div>
+          <div className="filtros-canal" role="group" aria-label="Período">
+            {[["24h", "Últimas 24 h"], ["7d", "7 dias"], ["tudo", "Tudo"]].map(([id, nome]) => (
+              <button key={id} type="button" className={`ghost${janela === id ? " activa" : ""}`} onClick={() => setJanela(id)}>{nome}</button>
             ))}
           </div>
           {ladoEscolhido && (
@@ -323,7 +343,7 @@ function LeituraSemanal({ estado, campo, onRegistar }) {
               );
             })}
           </ul>
-          {manchetes.length === 0 && <p className="muted">Nenhuma manchete desta semana cai nesse filtro.</p>}
+          {manchetes.length === 0 && <p className="muted">Nenhuma manchete deste período cai nesse filtro.</p>}
           {manchetes.length > 6 && (
             <button type="button" className="ghost" onClick={() => setTodas(!todas)}>
               {todas ? "Mostrar menos" : `Ver as ${manchetes.length} manchetes`}

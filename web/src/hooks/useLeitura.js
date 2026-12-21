@@ -1,22 +1,39 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 
-export function useLeitura() {
-  const [estado, setEstado] = useState({ carregando: true, erro: "", leitura: null });
+const CADA_MS = 30 * 60 * 1000; // volta a perguntar à API de 30 em 30 minutos; a API só renova a cada 6 h
 
-  useEffect(() => {
-    let cancelado = false;
-    api("/api/leitura-semanal")
+export function useLeitura() {
+  const [estado, setEstado] = useState({ carregando: true, erro: "", leitura: null, aActualizar: false });
+  const vivo = useRef(true);
+
+  const carregar = useCallback((forcar = false) => {
+    setEstado((e) => ({ ...e, aActualizar: forcar }));
+    return api(`/api/midias/diario${forcar ? "?forcar=true" : ""}`)
       .then((leitura) => {
-        if (!cancelado) setEstado({ carregando: false, erro: "", leitura });
+        if (vivo.current) setEstado({ carregando: false, erro: "", leitura, aActualizar: false });
       })
       .catch((exc) => {
-        if (!cancelado) setEstado({ carregando: false, erro: exc.message || "Sem leitura.", leitura: null });
+        if (vivo.current) {
+          setEstado((e) => ({ carregando: false, erro: exc.message || "Sem leitura.", leitura: e.leitura, aActualizar: false }));
+        }
       });
-    return () => {
-      cancelado = true;
-    };
   }, []);
 
-  return estado;
+  useEffect(() => {
+    vivo.current = true;
+    carregar();
+    const id = setInterval(() => carregar(), CADA_MS);
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") carregar();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      vivo.current = false;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [carregar]);
+
+  return { ...estado, actualizar: () => carregar(true) };
 }

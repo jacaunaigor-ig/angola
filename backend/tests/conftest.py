@@ -16,6 +16,7 @@ sys.path.insert(0, backend_root)
 
 # Os testes não exportam telemetria: evita atrasos e ruído quando não há colector OTLP local.
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
+os.environ["LEITURA_REFRESH_HORAS"] = "0"  # sem tarefas em segundo plano nos testes
 
 from app.main import create_app
 from app.settings import Settings

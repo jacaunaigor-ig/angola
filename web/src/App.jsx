@@ -6,13 +6,10 @@ import {
   IconeDashboard,
   IconeDesktop,
   IconeDiaD,
-  IconeDiscursos,
-  IconeEleitor,
   IconeFechar,
   IconeHondt,
   IconeMenu,
   IconeMobile,
-  IconePlanos,
   IconeRedes,
 } from "./components/Icones.jsx";
 import FilmeNarra from "./components/FilmeNarra.jsx";
@@ -22,13 +19,10 @@ import { useDadosGlobais, useTerritorio } from "./hooks/useDadosBase.js";
 import { useSessao } from "./hooks/useSessao.js";
 const Comando = lazy(() => import("./views/Comando.jsx"));
 const DiaD = lazy(() => import("./views/DiaD.jsx"));
-const Discursos = lazy(() => import("./views/Discursos.jsx"));
-const Eleitor = lazy(() => import("./views/Eleitor.jsx"));
 import Entrada from "./views/Entrada.jsx";
 const Hondt = lazy(() => import("./views/Hondt.jsx"));
 const Panorama = lazy(() => import("./views/Panorama.jsx"));
-const Planos = lazy(() => import("./views/Planos.jsx"));
-const Redes = lazy(() => import("./views/Redes.jsx"));
+const Midias = lazy(() => import("./views/Midias.jsx"));
 
 const CONSULTA_KEY = "warroom_consulta";
 
@@ -50,14 +44,10 @@ const DECISAO = [
   ["comando", "Dashboard", "Mapa e campanha", IconeDashboard],
   ["panorama", "Panorama", "Partidos e 2027", IconeHondt],
   ["hondt", "Hondt", "Cadeiras provinciais", IconeHondt],
+  ["midias", "Mídias", "Redes e imprensa, dia a dia", IconeRedes],
   ["diad", "Dia D", "Apuramento", IconeDiaD],
 ];
-const APOIO = [
-  ["redes", "Redes", "Qualquer lista", IconeRedes],
-  ["planos", "Planos", "Contratação", IconePlanos],
-  ["discurso", "Discursos", "Revisão humana", IconeDiscursos],
-  ["eleitor", "Eleitor", "WhatsApp", IconeEleitor],
-];
+const APOIO = [];
 const ABAS = [...DECISAO, ...APOIO];
 
 function abaInicial() {
@@ -271,8 +261,8 @@ export default function App() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <IconeAngolaEmblema size={26} />
               <div>
-                <p className="eyebrow">Angola 2027</p>
-                <strong>Sala de comando</strong>
+                <p className="eyebrow">Inteligência política</p>
+                <strong>GPS Eleitoral · Angola 2027</strong>
               </div>
             </div>
           </div>
@@ -297,7 +287,7 @@ export default function App() {
               </button>
             ))}
 
-            <p className="nav-rotulo">Apoio</p>
+            {APOIO.length > 0 && <p className="nav-rotulo">Apoio</p>}
             {APOIO.map(([id, nome, nota, Icone]) => (
               <button
                 key={id}
@@ -336,8 +326,8 @@ export default function App() {
             <div className="produto-marca">
               {isMobileView && <IconeAngolaEmblema size={22} />}
               <div className="produto-marca-texto">
-                <p className="eyebrow">GPS Eleitoral · Angola 2027</p>
-                <span className="produto-versao">Versão Comercial 2.0</span>
+                <p className="eyebrow">Sala de comando · Angola 2027</p>
+                <span className="produto-versao">Versão 2.0</span>
               </div>
             </div>
             <h1>{actual[1]}</h1>
@@ -438,10 +428,7 @@ export default function App() {
           )}
           {aba === "panorama" && <Panorama />}
           {aba === "diad" && <DiaD plano={plano} sessao={sessao} />}
-          {aba === "redes" && <Redes />}
-          {aba === "planos" && <Planos planos={dados.planos} plano={plano} setPlano={mudarPlano} />}
-          {aba === "discurso" && <Discursos plano={plano} sessao={sessao} />}
-          {aba === "eleitor" && <Eleitor />}
+          {aba === "midias" && <Midias />}
           </Suspense>
         </ErrorBoundary>
       </div>
@@ -478,6 +465,15 @@ export default function App() {
 
           <button
             type="button"
+            className={aba === "midias" ? "dock-item activa" : "dock-item"}
+            onClick={() => mudarAba("midias")}
+          >
+            <span className="dock-icon"><IconeRedes size={20} /></span>
+            <span className="dock-label">Mídias</span>
+          </button>
+
+          <button
+            type="button"
             className={aba === "diad" ? "dock-item activa" : "dock-item"}
             onClick={() => mudarAba("diad")}
           >
@@ -485,14 +481,16 @@ export default function App() {
             <span className="dock-label">Dia D</span>
           </button>
 
+          {(laboratorio || APOIO.length > 0) && (
           <button
-            type="button"
-            className={menuAberto || abaDeApoioActiva ? "dock-item activa" : "dock-item"}
-            onClick={() => setMenuAberto((v) => !v)}
-          >
-            <span className="dock-icon"><IconeMenu size={20} /></span>
-            <span className="dock-label">{abaDeApoioActiva ? actual[1] : "Mais"}</span>
-          </button>
+              type="button"
+              className={menuAberto || abaDeApoioActiva ? "dock-item activa" : "dock-item"}
+              onClick={() => setMenuAberto((v) => !v)}
+            >
+              <span className="dock-icon"><IconeMenu size={20} /></span>
+              <span className="dock-label">{abaDeApoioActiva ? actual[1] : "Mais"}</span>
+            </button>
+          )}
         </nav>
       )}
 

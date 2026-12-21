@@ -35,10 +35,10 @@ def test_conta_temas_sem_inventar_zero():
     assert "LUZ" not in temas
 
 
-def test_leitura_vale_sete_dias():
-    agora = datetime(2026, 10, 9, tzinfo=UTC)
-    assert leitura_valida((agora - timedelta(days=6)).isoformat(), agora)
-    assert not leitura_valida((agora - timedelta(days=8)).isoformat(), agora)
+def test_leitura_renova_varias_vezes_por_dia():
+    agora = datetime(2026, 10, 9, 12, tzinfo=UTC)
+    assert leitura_valida((agora - timedelta(hours=5)).isoformat(), agora)
+    assert not leitura_valida((agora - timedelta(hours=7)).isoformat(), agora)
 
 
 def test_termo_curto_nao_apanha_palavra_maior():
@@ -70,3 +70,58 @@ def test_montar_leitura_marca_proveniencia_e_nao_inventa_sem_rede(tmp_path, monk
         assert "Sem leitura guardada" in str(exc)
     else:
         raise AssertionError("sem cache e sem rede devia falhar")
+
+
+XML_B = b"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<item>
+  <title>MPLA e UNITA debatem agua em Luanda - Club-K</title>
+  <link>https://exemplo.ao/3</link>
+  <pubDate>Fri, 09 Oct 2026 08:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>UNITA fala de emprego jovem em Luanda - Novo Jornal</title>
+  <link>https://exemplo.ao/1b</link>
+  <pubDate>Fri, 09 Oct 2026 10:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>PRS critica o pacto</title>
+  <link>https://exemplo.ao/4</link>
+  <pubDate>Mon, 28 Sep 2026 08:00:00 GMT</pubDate>
+</item>
+</channel></rss>"""
+
+
+def test_juntar_deduplica_e_ordena_do_mais_recente():
+    from app.leitura_semanal import juntar_itens
+
+    itens = juntar_itens([XML, XML_B])
+    titulos = [i["titulo"] for i in itens]
+    assert len([t for t in titulos if t.startswith("UNITA fala de emprego")]) == 1
+    assert itens[0]["ts"] >= itens[-1]["ts"]
+
+
+def test_janelas_24h_e_7d_e_partidos():
+    from app.leitura_semanal import janelas, juntar_itens
+
+    agora = datetime(2026, 10, 9, 12, tzinfo=UTC)
+    r = janelas(juntar_itens([XML, XML_B]), agora)
+    assert r["manchetes_24h"] == 3
+    assert r["manchetes_7d"] == 3  # a do dia 28 fica fora da semana
+    por = {p["sigla"]: p for p in r["partidos"]}
+    assert por["MPLA"]["hoje"] == 1
+    assert por["UNITA"]["hoje"] == 2
+    assert por["PRS"]["hoje"] == 0 and por["PRS"]["semana"] == 0
+
+
+def test_historico_guarda_um_ponto_por_dia(tmp_path, monkeypatch):
+    from app import leitura_semanal as modulo
+
+    monkeypatch.setattr(modulo, "HISTORICO", tmp_path / "h.json")
+    agora = datetime(2026, 10, 9, 12, tzinfo=UTC)
+    resumo = modulo.janelas(modulo.juntar_itens([XML, XML_B]), agora)
+    modulo.registar_dia(resumo, agora)
+    serie = modulo.registar_dia(resumo, agora + timedelta(hours=3))
+    assert len(serie) == 1
+    outro = modulo.registar_dia(resumo, agora + timedelta(days=1))
+    assert [p["data"] for p in outro] == ["2026-10-09", "2026-10-10"]
