@@ -171,6 +171,22 @@ def margem_circulo_2016(nome_circulo: str | None, cne_lista: list[dict]) -> floa
     return item.get("margem_perc")
 
 
+def populacao_censo_2024(versao: str, censo: dict | None) -> dict:
+    """codigo_dpa -> população residente (RGPH-2024, OFICIAL) na divisão da malha pedida."""
+    if not censo:
+        return {}
+    lista = (
+        (censo.get("divisao_2016_18p") or {}).get("provincias") or []
+        if "2016" in versao
+        else censo.get("provincias") or []
+    )
+    return {
+        p["codigo_dpa"]: p.get("populacao_2024", p.get("populacao_total"))
+        for p in lista
+        if p.get("codigo_dpa")
+    }
+
+
 def enriquecer_unidades(
     geojson: dict,
     *,
@@ -179,7 +195,9 @@ def enriquecer_unidades(
     ine_lista: list[dict],
     de_para: dict,
     ancorar,
+    censo: dict | None = None,
 ) -> list[dict]:
+    pop_censo = populacao_censo_2024(versao, censo)
     cne_por_codigo = {item.get("codigo_cne"): item for item in cne_lista}
     ine_por_codigo = {item.get("codigo_ine"): item for item in ine_lista}
     permite_municipal = fonte_municipal_cne_documentada()
@@ -245,7 +263,8 @@ def enriquecer_unidades(
         if votos == "OFICIAL" and stats and prio_info:
             feature_props.update(
                 {
-                    "populacao_total": ine_data.get("populacao_total"),
+                    "populacao_total": pop_censo.get(codigo) or ine_data.get("populacao_total"),
+                    "proveniencia_populacao": "OFICIAL" if pop_censo.get(codigo) else ("ESTIMADO" if ine_data.get("populacao_total") else None),
                     "populacao_18_mais": ine_data.get("populacao_18_mais"),
                     "juventude_perc": juventude,
                     "eleitores_cne": eleitores,
@@ -272,6 +291,8 @@ def enriquecer_unidades(
             feature_props.update(
                 {
                     "proveniencia_dados": "SIMULADO",
+                    "populacao_total": pop_censo.get(codigo),
+                    "proveniencia_populacao": "OFICIAL" if pop_censo.get(codigo) else None,
                     "provincia": props.get("provincia") or circulo,
                     "margem_circulo_perc": margem_circulo_2016(circulo, cne_lista),
                     "circulo_2016": circulo,

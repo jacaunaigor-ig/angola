@@ -80,4 +80,4 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 ## populacao_rgph2024_ine.json
 - **Fonte:** INE, Resultados Definitivos do RGPH-2024 (2025), Quadro 11. **Proveniência: OFICIAL.**
 - 21 províncias (Lei 14/24), total 36 604 681 em 19-09-2024. Valores como impressos (5 províncias com homens+mulheres ±1 face ao total, no próprio PDF).
-- Ainda não alimenta a sala: `populacao_projecoes_ine.json` (base RGPH 2014, ESTIMADO) continua a ser a base usada.
+- Alimenta a sala (`populacao_total` das malhas DPA 2016 e 2024). `populacao_projecoes_ine.json` (base RGPH 2014, ESTIMADO) só fornece 18+ e juventude para 8 províncias.

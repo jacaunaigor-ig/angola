@@ -207,3 +207,17 @@ def test_municipio_nao_herda_margem_provincial_como_oficial():
         assert props.get("margem_circulo_perc") is not None
         assert props["circulo_2016"] == "Luanda"
         assert props.get("margem_apurada_perc") is None
+
+
+def test_populacao_censo_2024_soma_o_total_nacional():
+    import json
+
+    from app.routers.legacy import RAW
+    from app.territorio import populacao_censo_2024
+
+    censo = json.loads((RAW / "populacao_rgph2024_ine.json").read_text(encoding="utf-8"))
+    nacional = censo["metadados"]["populacao_nacional"]
+    for versao, n in (("DPA_2016_18P", 18), ("DPA_2024_21P", 21)):
+        pop = populacao_censo_2024(versao, censo)
+        assert len(pop) == n
+        assert sum(pop.values()) == nacional

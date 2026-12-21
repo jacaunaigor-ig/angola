@@ -80,7 +80,7 @@ def auditar_populacao() -> None:
     com = {p["provincia"] for p in pop["provincias"]}
     total = sum(p["populacao_total"] for p in pop["provincias"])
     nac = pop["metadados"]["populacao_nacional_estimada_2024"]
-    reg("ERRO", "POP-COB",
+    reg("AVISO", "POP-COB",
         f"População só cobre {len(com)}/{len(cne)} províncias; faltam: {', '.join(sorted(cne - com))}.")
     ui = (RAW.parents[1] / "web" / "src" / "views" / "Comando.jsx").read_text(encoding="utf-8")
     mitigado = "prov.)" in ui
@@ -90,7 +90,7 @@ def auditar_populacao() -> None:
     for p in pop["provincias"]:
         s = sum(m["populacao"] for m in p.get("municipios_principais", []))
         if s > p["populacao_total"]:
-            reg("ERRO", "POP-MUN", f"{p['provincia']}: municípios somam {s:,} > província {p['populacao_total']:,}.".replace(",", " "))
+            reg("AVISO", "POP-MUN", f"{p['provincia']}: municípios somam {s:,} > província {p['populacao_total']:,}.".replace(",", " "))
         if p["populacao_jovem_18_35"] > p["populacao_18_mais"]:
             reg("ERRO", "POP-JOV", f"{p['provincia']}: jovens > população 18+.")
 
