@@ -125,3 +125,36 @@ def test_historico_guarda_um_ponto_por_dia(tmp_path, monkeypatch):
     assert len(serie) == 1
     outro = modulo.registar_dia(resumo, agora + timedelta(days=1))
     assert [p["data"] for p in outro] == ["2026-10-09", "2026-10-10"]
+
+
+def test_leitura_rapida_nao_bloqueia_e_explica_falha_de_rede(tmp_path, monkeypatch):
+    from app import leitura_semanal as modulo
+
+    monkeypatch.setattr(modulo, "CACHE", tmp_path / "c.json")
+    monkeypatch.setattr(modulo, "HISTORICO", tmp_path / "h.json")
+    modulo._estado.update({"a_correr": False, "erro": ""})
+    chamadas = []
+
+    def sem_rede(*a, **k):
+        chamadas.append(1)
+        raise RuntimeError("sem rede")
+
+    monkeypatch.setattr(modulo, "montar_leitura", sem_rede)
+    # o refresco corre em segundo plano: aqui corre-se no mesmo fio para o teste ser determinista
+    monkeypatch.setattr(modulo, "_disparar_refresco", lambda: modulo._refrescar_em_fundo())
+    r = modulo.leitura_rapida()
+    assert chamadas, "devia ter tentado renovar"
+    assert r["sem_leitura"] is True
+    assert "Google Notícias" in r["aviso"]
+    assert r["a_actualizar"] is False
+
+
+def test_leitura_rapida_devolve_cache_fresca_sem_renovar(tmp_path, monkeypatch):
+    from app import leitura_semanal as modulo
+
+    monkeypatch.setattr(modulo, "CACHE", tmp_path / "c.json")
+    agora = datetime.now(UTC)
+    modulo._gravar_cache({"gerada_em": agora.isoformat(), "manchetes": [], "resumo": {}})
+    monkeypatch.setattr(modulo, "_disparar_refresco", lambda: (_ for _ in ()).throw(AssertionError("não devia renovar")))
+    r = modulo.leitura_rapida()
+    assert r["em_cache"] is True and r["a_actualizar"] is False

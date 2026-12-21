@@ -184,7 +184,7 @@ export default function DiaD({ plano, sessao }) {
 
           <Cartao
             titulo="Hemiciclo da Assembleia Nacional"
-            nota="220 assentos. A linha a ouro é a maioria absoluta (111). Distribuição ilustrativa CNE 2022."
+            nota="220 assentos. A linha de destaque é a maioria absoluta (111). Distribuição ilustrativa CNE 2022."
             acao={<Selo tipo="OFICIAL" />}
           >
             <Hemiciclo mpla={124} unita={90} outros={6} />

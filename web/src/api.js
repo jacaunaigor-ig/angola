@@ -79,5 +79,8 @@ export async function api(path, { method = "GET", body, plano = "NACIONAL", auth
       ultimoErro = exc;
     }
   }
+  if (ultimoErro instanceof TypeError) {
+    throw new Error("Sem ligação à API. Confirme que o servidor está a correr (python scripts/iniciar_local.py) e tente de novo.");
+  }
   throw ultimoErro || new Error("Não foi possível autenticar. Confirme o uvicorn em :8000.");
 }
