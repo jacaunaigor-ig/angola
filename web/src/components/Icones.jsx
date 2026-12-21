@@ -318,9 +318,9 @@ export function IconeAngolaEmblema(props) {
       className={`svg-icon angola-emblem ${props.className || ""}`.trim()}
       aria-hidden="true"
     >
-      <rect x="1.5" y="1.5" width="21" height="21" rx="5" stroke="var(--accent, #6ea8dc)" strokeWidth="1.5" />
-      <path d="M12 5.5l5.2 3v6L12 17.5l-5.2-3v-6L12 5.5z" stroke="var(--accent, #6ea8dc)" strokeWidth="1.5" strokeLinejoin="round" />
-      <circle cx="12" cy="11.5" r="1.7" fill="var(--accent, #6ea8dc)" />
+      <rect x="1.5" y="1.5" width="21" height="21" rx="5" stroke="var(--accent, #4fb3a9)" strokeWidth="1.5" />
+      <path d="M12 5.5l5.2 3v6L12 17.5l-5.2-3v-6L12 5.5z" stroke="var(--accent, #4fb3a9)" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="12" cy="11.5" r="1.7" fill="var(--accent, #4fb3a9)" />
     </svg>
   );
 }
