@@ -115,6 +115,29 @@ def auditar_censo_2024() -> None:
                 f"{p['provincia']}: repositório {p['populacao_total']:,} vs censo {o:,} ({100 * (p['populacao_total'] - o) / o:+.0f}%).".replace(",", " "))
 
 
+def auditar_provincias_vs_publicado() -> None:
+    """Confronta o ficheiro provincial usado pela sala com a tabela publicada (% por círculo e deputados)."""
+    pub = {p["provincia"]: p for p in ler("resultados_cne_2022_provincias_partidos.json")["provincias"] if "deputados_provinciais" in p}
+    repo = ler("resultados_eleitorais_cne_2022.json")["provincias"]
+    desvios, lugares = [], []
+    for p in repo:
+        q = pub.get(p["provincia"])
+        if not q:
+            continue
+        a, b = q["percentagem_validos"]["MPLA"], q["percentagem_validos"]["UNITA"]
+        if abs(p["votos_partido_a_perc"] - a) > 0.3 or abs(p["votos_partido_b_perc"] - b) > 0.3:
+            desvios.append(f"{p['provincia']} (MPLA {p['votos_partido_a_perc']} vs {a}; UNITA {p['votos_partido_b_perc']} vs {b})")
+        d = p["deputados_distribuicao"]
+        if (d["partido_a"], d["partido_b"]) != (q["deputados_provinciais"]["MPLA"], q["deputados_provinciais"]["UNITA"]):
+            lugares.append(f"{p['provincia']} ({d['partido_a']}/{d['partido_b']} vs {q['deputados_provinciais']['MPLA']}/{q['deputados_provinciais']['UNITA']})")
+    reg("ERRO" if desvios else "OK", "CNE-PCT",
+        f"{len(desvios)}/{len(repo)} províncias com % MPLA/UNITA a mais de 0,3 pp da tabela publicada: " + "; ".join(desvios) if desvios
+        else "Percentagens provinciais coincidem com a tabela publicada.")
+    reg("ERRO" if lugares else "OK", "CNE-DEP",
+        f"Deputados provinciais diferentes da tabela publicada: {', '.join(lugares)}." if lugares
+        else "Deputados provinciais coincidem com a tabela publicada.")
+
+
 def auditar_geometrias() -> None:
     g = ler("malha_angola_dpa2024.geojson")
     caixas = sum(1 for f in g["features"] if len(f["geometry"]["coordinates"][0]) == 5)
@@ -148,7 +171,7 @@ def auditar_formula() -> None:
 
 
 def main() -> int:
-    for fn in (auditar_cne_2022, auditar_serie, auditar_populacao, auditar_censo_2024, auditar_geometrias, auditar_formula):
+    for fn in (auditar_cne_2022, auditar_serie, auditar_populacao, auditar_censo_2024, auditar_provincias_vs_publicado, auditar_geometrias, auditar_formula):
         fn()
     cores = {"ERRO": "\033[31m", "AVISO": "\033[33m", "OK": "\033[32m"} if sys.stdout.isatty() else {}
     fim = "\033[0m" if cores else ""
