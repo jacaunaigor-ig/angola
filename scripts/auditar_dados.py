@@ -82,8 +82,11 @@ def auditar_populacao() -> None:
     nac = pop["metadados"]["populacao_nacional_estimada_2024"]
     reg("ERRO", "POP-COB",
         f"População só cobre {len(com)}/{len(cne)} províncias; faltam: {', '.join(sorted(cne - com))}.")
-    reg("ERRO", "POP-KPI",
-        f"O KPI «População total» soma {total:,} ({100 * total / nac:.0f}% do nacional declarado {nac:,}).".replace(",", " "))
+    ui = (RAW.parents[1] / "web" / "src" / "views" / "Comando.jsx").read_text(encoding="utf-8")
+    mitigado = "prov.)" in ui
+    reg("AVISO" if mitigado else "ERRO", "POP-KPI",
+        f"A soma de população é {total:,} ({100 * total / nac:.0f}% do nacional declarado {nac:,})".replace(",", " ")
+        + (": a sala mostra «n de 18 prov.»." if mitigado else ", mostrada como se fosse nacional."))
     for p in pop["provincias"]:
         s = sum(m["populacao"] for m in p.get("municipios_principais", []))
         if s > p["populacao_total"]:
@@ -95,8 +98,10 @@ def auditar_populacao() -> None:
 def auditar_geometrias() -> None:
     g = ler("malha_angola_dpa2024.geojson")
     caixas = sum(1 for f in g["features"] if len(f["geometry"]["coordinates"][0]) == 5)
-    reg("ERRO", "GEO-2024",
-        f"{caixas}/{len(g['features'])} polígonos da DPA 2024 são rectângulos de 5 vértices (placeholders), não fronteiras.")
+    nivel = "AVISO" if g.get("aviso_geometria") else "ERRO"
+    reg(nivel, "GEO-2024",
+        f"{caixas}/{len(g['features'])} polígonos da DPA 2024 são rectângulos de 5 vértices (placeholders)"
+        + (", rotulados ESQUEMATICA e avisados na sala." if nivel == "AVISO" else ", sem aviso."))
     m = ler("municipios_operacao.json")["municipios"]
     sem_pop = [x["nome"] for x in m if not x.get("populacao_total")]
     reg("AVISO", "GEO-MUN", f"{len(sem_pop)}/{len(m)} municípios operacionais sem população.")
@@ -107,15 +112,19 @@ def auditar_formula() -> None:
     from war_room.custo_logistico import calcular_indice_prioridade_completo as f
 
     r = f(1_000_000, 10.0, 50.0, 60.0, "Luanda")
-    produto = r["potencial_voto"] * r["competitividade"] / 1.0
-    media = (r["potencial_voto"] + r["competitividade"]) / 2 * 1.35
-    if abs(r["score_prioridade"] - min(100, media)) < 0.2 and abs(r["score_prioridade"] - min(100, produto)) > 5:
-        reg("ERRO", "FORMULA",
-            "O score usa a MÉDIA (0,5·Potencial + 0,5·Competitividade)·1,35 ÷ custo^0,65, "
-            "mas a interface e o README mostram um PRODUTO (Potencial × Competitividade).")
-    reg("AVISO", "DEFAULTS",
-        "custo_logistico.py inventa valores em falta: juventude=60, abstenção=50, custo logístico=2,50 "
-        "(10 das 18 províncias não têm juventude INE).")
+    esperado = min(100.0, max(5.0, (r["potencial_voto"] + r["competitividade"]) / 2 * 1.35))
+    readme = (RAW.parents[1] / "README.md").read_text(encoding="utf-8")
+    ui = (RAW.parents[1] / "web" / "src" / "views" / "Comando.jsx").read_text(encoding="utf-8")
+    coerente = abs(r["score_prioridade"] - esperado) < 0.2 and "1,35" in readme and "1,35" in ui
+    reg("OK" if coerente else "ERRO", "FORMULA",
+        "Score = ((Potencial + Competitividade) ÷ 2) ÷ custo^0,65 × 1,35: código, README e interface coincidem."
+        if coerente else "A fórmula do código, do README e da interface divergem.")
+
+    sem = f(1_000_000, 10.0, None, None, "Luanda")
+    inventa = not {"abstencao", "juventude"} <= set(sem["componentes_ausentes"])
+    reg("ERRO" if inventa else "OK", "DEFAULTS",
+        "Valores em falta (abstenção, juventude) são assinalados em componentes_ausentes, não inventados."
+        if not inventa else "custo_logistico.py inventa valores em falta (juventude=60, abstenção=50).")
 
 
 def main() -> int:

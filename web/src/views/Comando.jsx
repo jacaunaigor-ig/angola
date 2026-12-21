@@ -204,8 +204,13 @@ function PainelTerritorio({ foco, aoAbrirMunicipio, onDecidir, onNota }) {
           </div>
         )}
         <p className="muted" style={{ fontSize: "10.5px", margin: "4px 0 0" }}>
-          Fórmula: (Potencial × Competitividade Hondt) ÷ (Custo Logístico)^0.65
+          Fórmula: ((Potencial + Competitividade) ÷ 2) ÷ (Custo Logístico)^0,65 × 1,35
         </p>
+        {foco.componentes_ausentes?.length > 0 && (
+          <p className="muted" style={{ fontSize: "10.5px", margin: "2px 0 0" }}>
+            Sem dados de: {foco.componentes_ausentes.join(", ").replace("_", " ")}. Não foram inventados; o peso foi redistribuído.
+          </p>
+        )}
       </div>
 
       <DecisaoAnalista foco={foco} onDecidir={onDecidir} onNota={onNota} />
@@ -422,14 +427,20 @@ export default function Comando({ dados, territorio, plano, setPlano, versao, se
   return (
     <main className="page">
       <Aviso>{territorio.erro || malhaMunicipios.erro || malhaLocal.erro}</Aviso>
+      {territorio.aviso && <p className="nota-malha">{territorio.aviso}</p>}
       {escala !== "provincias" && notaMalha && <p className="nota-malha">{notaMalha}</p>}
 
       <BriefingDia linhas={linhas} onEscolher={setSelecionado} />
 
       {escala === "provincias" && (
       <section className="kpis" aria-label="Indicadores nacionais">
-        <Kpi rotulo="Eleitorado 2022" valor={fmtInt(soma("eleitores_cne"))} selo="OFICIAL" carregando={aCarregar} />
-        <Kpi rotulo="População Total" valor={fmtInt(soma("populacao_total"))} selo="ESTIMADO" carregando={aCarregar} />
+        <Kpi rotulo="Eleitorado 2022 (Σ províncias)" valor={fmtInt(soma("eleitores_cne"))} selo="ESTIMADO" carregando={aCarregar} />
+        <Kpi
+          rotulo={`População (${linhas.filter((r) => Number(r.populacao_total) > 0).length} de ${linhas.length} prov.)`}
+          valor={fmtInt(soma("populacao_total"))}
+          selo="ESTIMADO"
+          carregando={aCarregar}
+        />
         <article className="kpi kpi-bastiao">
           <span>Bastiões <Selo tipo="OFICIAL" /></span>
           <strong className={aCarregar ? "skeleton" : ""}>{aCarregar ? "\u00a0" : contagem.BASTIAO || 0}</strong>

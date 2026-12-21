@@ -4,6 +4,20 @@
 **Método:** leitura de cada ficheiro, recálculo das percentagens e dos totais, e confronto entre ficheiros. Reproduzível com `python scripts/auditar_dados.py` (só lê; `--strict` devolve erro para uso em CI).
 **Limite desta auditoria:** foi feita sem acesso à internet aos portais da CNE e do INE. Ela prova **coerência interna** (os números batem entre si?), não **exactidão** (os números são os da acta?). Onde digo «não verificado», é isso.
 
+## 0. Estado das correcções (PR #29)
+
+| Achado | Estado |
+| --- | --- |
+| C3 fórmula divergente | **Corrigido**: README, interface e `formula_aplicada` mostram a fórmula calculada (média ÷ custo^0,65 × 1,35). |
+| A1 valores inventados | **Corrigido**: abstenção e juventude em falta saem do potencial (pesos redistribuídos) e ficam em `componentes_ausentes`; a sala avisa. Custo logístico padrão fica assinalado. |
+| C2 KPI de população | **Mitigado**: mostra «população (n de 18 prov.)» e o eleitorado passa a «Σ províncias» com selo ESTIMADO. A cobertura INE continua por completar. |
+| A2 malha DPA 2024 | **Rotulado**: `aviso_geometria` no ficheiro, na API e na sala. Geometria real por obter. |
+| A4 / M1 rótulos | **Corrigido**: cabeçalho do `03_*.sql` («SIMULADO»), cabeçalho do SQL gerado pelo ETL («MISTA»), README de `data/raw/`. |
+| C1 votos provinciais | **Aviso adicionado** (JSON, README). **Por resolver**: precisa das actas da CNE. |
+| A3, M3, M4, B1 | Por resolver (dependem de dados externos ou de decisão). |
+
+Efeito no score: as 10 províncias sem juventude INE deixam de receber o 60 % inventado e a sua pontuação desce (ex.: Cunene 8,5 em vez de 10,9).
+
 ## 1. Resumo
 
 | Veredicto | Itens |

@@ -712,6 +712,7 @@ def territory_units(
             "type": "FeatureCollection",
             "name": f"malha_{versao}",
             "proveniencia": "OFICIAL" if "2016" in versao else "MISTO",
+            "aviso_geometria": None if "2016" in versao else geojson.get("aviso_geometria"),
             "features": features,
         }
     return {

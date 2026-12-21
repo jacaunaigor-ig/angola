@@ -111,7 +111,9 @@ function executarETL() {
   let sqlBuffer = `-- ==============================================================================
 -- CARGA DE DADOS TERRITORIAIS OFICIAIS VERSIONADOS - PIPELINE ETL
 -- Gerado em: ${new Date().toISOString()}
--- Proveniência: OFICIAL (CNE 2022 / INE Projeções / Lei DPA)
+-- Proveniência: MISTA. Ver data/raw/README.md e docs/auditoria_dados.md.
+-- Votos provinciais de 2022: ainda não conferidos com a acta da CNE (não somam o total nacional).
+-- População INE: só 8 de 18 províncias. Malha DPA 2024: geometria esquemática (rectângulos).
 -- ==============================================================================
 
 `;
