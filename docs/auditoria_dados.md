@@ -152,3 +152,7 @@ AVISO DEFAULTS  custo_logistico.py inventa valores em falta: juventude=60, abste
 ## Migração para o RGPH-2024
 
 A API (`/api/territorio/unidades`) passa a servir `populacao_total` do censo definitivo com `proveniencia_populacao: OFICIAL`: 21 províncias na malha DPA 2024 e 18 na DPA 2016 (Quadro 12, divisão antiga; Luanda 10 188 967 inclui Icolo e Bengo). Ambas somam 36 604 681. O KPI da sala diz «População Censo 2024» e mostra o selo OFICIAL quando todas as linhas o são. `populacao_18_mais` e `juventude_perc` continuam da projecção de 2023 (ESTIMADO, só 8 províncias); o censo publica a estrutura etária a nível nacional neste relatório, não por província, pelo que não foram recalculados.
+
+## Panorama e cenários 2027
+
+Nova aba «Panorama» e `GET /api/eleicoes/panorama`: deputados, votos e % de todos os partidos com cadeira (CNE 2012, 2017, 2022; OFICIAL) e três cenários para 2027 (continuidade, tendência amortecida, tendência plena) mais um personalizado por deslocamento em pontos percentuais (ESTIMADO). Código em `war_room/projecao_2027.py`. A conversão em assentos é Hondt nacional sobre 220 lugares, porque não há votos por partido e província; o retroteste mostra que subestima o MPLA em ~12 lugares e sobrestima a UNITA em ~8 face ao resultado real, e é exibido na própria aba. Não se projecta abstenção nem recenseamento de 2027.

@@ -26,6 +26,7 @@ const Discursos = lazy(() => import("./views/Discursos.jsx"));
 const Eleitor = lazy(() => import("./views/Eleitor.jsx"));
 import Entrada from "./views/Entrada.jsx";
 const Hondt = lazy(() => import("./views/Hondt.jsx"));
+const Panorama = lazy(() => import("./views/Panorama.jsx"));
 const Planos = lazy(() => import("./views/Planos.jsx"));
 const Redes = lazy(() => import("./views/Redes.jsx"));
 
@@ -47,6 +48,7 @@ function laboratorioActivo() {
 
 const DECISAO = [
   ["comando", "Dashboard", "Mapa e campanha", IconeDashboard],
+  ["panorama", "Panorama", "Partidos e 2027", IconeHondt],
   ["hondt", "Hondt", "Cadeiras provinciais", IconeHondt],
   ["diad", "Dia D", "Apuramento", IconeDiaD],
 ];
@@ -434,6 +436,7 @@ export default function App() {
           {aba === "hondt" && (
             <Hondt hondtGeral={dados.hondtGeral} contorno={dados.contorno} territorio={territorio} />
           )}
+          {aba === "panorama" && <Panorama />}
           {aba === "diad" && <DiaD plano={plano} sessao={sessao} />}
           {aba === "redes" && <Redes />}
           {aba === "planos" && <Planos planos={dados.planos} plano={plano} setPlano={mudarPlano} />}
@@ -453,6 +456,15 @@ export default function App() {
           >
             <span className="dock-icon"><IconeDashboard size={20} /></span>
             <span className="dock-label">Dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            className={aba === "panorama" ? "dock-item activa" : "dock-item"}
+            onClick={() => mudarAba("panorama")}
+          >
+            <span className="dock-icon"><IconeHondt size={20} /></span>
+            <span className="dock-label">Panorama</span>
           </button>
 
           <button
