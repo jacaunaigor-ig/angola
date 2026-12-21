@@ -69,3 +69,6 @@ web/.vite/
 
 # Transferências brutas da malha local
 geo_angola/_tmp/
+
+# Dados grandes, regeneráveis a partir da fonte (ver angola_populacional/LEIAME.md)
+angola_populacional/populated_places.geojson
