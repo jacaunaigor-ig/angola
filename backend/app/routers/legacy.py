@@ -419,6 +419,20 @@ def historical_election_series():
     }
 
 
+@router.get("/eleicoes/panorama")
+def election_overview(
+    delta_mpla: float | None = Query(default=None, ge=-30, le=30),
+    delta_unita: float | None = Query(default=None, ge=-30, le=30),
+):
+    """Todos os partidos com cadeira (2012–2022, CNE) e cenários 2027. Projecção = ESTIMADO."""
+    from war_room.projecao_2027 import panorama
+
+    serie = _read_json(RAW / "serie_historica_eleicoes_cne.json")
+    if not serie or not serie.get("eleicoes"):
+        raise HTTPException(status_code=503, detail="Série histórica eleitoral indisponível.")
+    return {"sucesso": True, **panorama(serie, delta_mpla, delta_unita)}
+
+
 @router.get("/eleicoes/hondt-provincias")
 def hondt_provincial_overview():
     """Retorna a distribuição de 5 deputados por círculo provincial em Angola com cálculo de votos para próxima cadeira."""

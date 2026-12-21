@@ -221,3 +221,21 @@ def test_populacao_censo_2024_soma_o_total_nacional():
         pop = populacao_censo_2024(versao, censo)
         assert len(pop) == n
         assert sum(pop.values()) == nacional
+
+
+def test_panorama_2027_cenarios_e_retroteste():
+    import json
+
+    from app.routers.legacy import RAW
+
+    from war_room.projecao_2027 import TOTAL_DEPUTADOS, panorama
+
+    serie = json.loads((RAW / "serie_historica_eleicoes_cne.json").read_text(encoding="utf-8"))
+    r = panorama(serie, -3, 2)
+    assert [e["ano"] for e in r["eleicoes"]] == [2012, 2017, 2022]
+    for c in [*r["cenarios"], r["personalizado"]]:
+        assert sum(c["deputados"].values()) == TOTAL_DEPUTADOS
+        assert abs(sum(c["percentagem_validos"].values()) - sum(
+            p["percentagem_validos"] for p in serie["eleicoes"][-1]["partidos"])) < 0.05
+    assert r["cenarios"][0]["percentagem_validos"]["MPLA"] == 51.17
+    assert all(t["erro_absoluto_assentos"] > 0 for t in r["retroteste"])
