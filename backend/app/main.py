@@ -75,9 +75,11 @@ def create_app(
             with active_pool.connection() as connection:
                 connection.execute("SELECT 1").fetchone()
             db_ready = True
-        except Exception:
-            logger.exception(
-                "PostgreSQL indisponível. Cartografia, série histórica e planos continuam; rotas de campanha não."
+        except Exception as exc:
+            logger.warning(
+                "PostgreSQL indisponível (%s). Normal em local: o mapa, o Panorama, o Hondt e as Mídias "
+                "funcionam sem base de dados; só as rotas de campanha precisam dela.",
+                str(exc).strip().splitlines()[0] if str(exc).strip() else type(exc).__name__,
             )
             try:
                 active_pool.close()
