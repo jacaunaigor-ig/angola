@@ -61,7 +61,7 @@ export default function Hemiciclo({
   unita = 90,
   outros = 6,
   titulo = "Assembleia Nacional · 220 deputados",
-  nota = "Hemiciclo de ferradura. A linha a ouro marca a maioria absoluta (111 assentos).",
+  nota = "Hemiciclo de ferradura. A linha de destaque marca a maioria absoluta (111 assentos).",
 }) {
   const assentos = layoutFerradura(TOTAL_ASSENTOS);
   const restante = Math.max(0, TOTAL_ASSENTOS - mpla - unita - outros);

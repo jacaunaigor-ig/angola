@@ -10,7 +10,7 @@ const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-PT", { hour: "
 const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", timeZone: "Africa/Luanda" }) : "");
 
 export function PainelDiario({ estado }) {
-  const { leitura, carregando, erro, aActualizar, actualizar } = estado;
+  const { leitura, carregando, erro, aviso, aActualizar, actualizar } = estado;
   const r = leitura?.resumo;
   const topTema = r?.temas_24h?.[0];
   const topPartido = r ? [...r.partidos].sort((a, b) => b.hoje - a.hoje)[0] : null;
@@ -20,7 +20,9 @@ export function PainelDiario({ estado }) {
       nota={
         leitura
           ? `Actualizado às ${hhmm(leitura.gerada_em)} (Luanda), ${dia(leitura.gerada_em)}. Renova a cada ${leitura.actualiza_cada_horas || 6} h e acumula um ponto por dia no histórico.`
-          : "A recolher as manchetes públicas…"
+          : aActualizar
+            ? "A recolher as manchetes públicas (pode demorar até 10 s)…"
+            : "Ainda sem leitura."
       }
       acao={
         <button type="button" className="ghost" onClick={actualizar} disabled={aActualizar}>
@@ -29,7 +31,9 @@ export function PainelDiario({ estado }) {
       }
     >
       <Aviso>{erro}</Aviso>
+      {aviso && <Aviso tipo="info">{aviso}</Aviso>}
       {leitura?.aviso && <Aviso tipo="info">{leitura.aviso}</Aviso>}
+      {erro && <button type="button" className="ghost" onClick={actualizar}>Tentar de novo</button>}
       <section className="kpis" aria-label="Resumo de mídias">
         <Kpi rotulo="Manchetes · 24 h" valor={r ? fmtInt(r.manchetes_24h) : "—"} selo="ESTIMADO" carregando={carregando} />
         <Kpi rotulo="Manchetes · 7 dias" valor={r ? fmtInt(r.manchetes_7d) : "—"} selo="ESTIMADO" carregando={carregando} />

@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import threading
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -248,20 +249,26 @@ def registar_dia(resumo: dict, agora: datetime) -> list[dict]:
 
 def _descarregar(url: str = FEED) -> bytes:
     pedido = urllib.request.Request(url, headers={"User-Agent": "GPS-Eleitoral-Angola/leitura-diaria"})
-    with urllib.request.urlopen(pedido, timeout=20) as resposta:
+    with urllib.request.urlopen(pedido, timeout=8) as resposta:
         return resposta.read()
 
 
 def _descarregar_todos() -> list[bytes]:
-    blocos: list[bytes] = []
-    erro: Exception | None = None
-    for url in FEEDS:
+    """Os cinco feeds em paralelo: no pior caso demora um tempo limite (8 s), não cinco."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def um(url: str):
         try:
-            blocos.append(_descarregar(url))
+            return _descarregar(url), None
         except Exception as exc:  # um feed a falhar não derruba os outros
-            erro = exc
-    if not blocos and erro:
-        raise erro
+            return None, exc
+
+    with ThreadPoolExecutor(max_workers=len(FEEDS)) as pool:
+        resultados = list(pool.map(um, FEEDS))
+    blocos = [b for b, _ in resultados if b]
+    if not blocos:
+        erros = [e for _, e in resultados if e]
+        raise erros[0] if erros else RuntimeError("Sem feeds.")
     return blocos
 
 
@@ -327,3 +334,54 @@ def montar_leitura(forcar: bool = False, descarregar=_descarregar_todos) -> dict
 
 def texto_limpo(valor: str) -> str:
     return re.sub(r"\s+", " ", valor or "").strip()
+
+
+# --- Leitura sem bloquear o pedido -------------------------------------------------
+_TRAVA = threading.Lock()
+_estado = {"a_correr": False, "erro": ""}
+
+
+def _refrescar_em_fundo() -> None:
+    try:
+        montar_leitura(forcar=True)
+        _estado["erro"] = ""
+    except Exception as exc:
+        _estado["erro"] = f"{type(exc).__name__}: {exc}"[:200]
+    finally:
+        _estado["a_correr"] = False
+
+
+def _disparar_refresco() -> None:
+    with _TRAVA:
+        if _estado["a_correr"]:
+            return
+        _estado["a_correr"] = True
+    threading.Thread(target=_refrescar_em_fundo, daemon=True).start()
+
+
+def leitura_rapida(forcar: bool = False) -> dict:
+    """Responde logo. Com leitura guardada devolve-a; renova em segundo plano quando passou o prazo.
+    Sem nada guardado devolve um estado «em preparação» (a página consulta de novo) ou o erro da rede."""
+    cache = _ler_cache()
+    fresca = bool(cache) and leitura_valida(cache.get("gerada_em", ""))
+    if cache and fresca and not forcar:
+        cache["em_cache"] = True
+        cache["a_actualizar"] = False
+        return _marcar_temas(cache)
+    _disparar_refresco()
+    if cache:
+        cache["em_cache"] = True
+        cache["a_actualizar"] = True
+        return _marcar_temas(cache)
+    erro = _estado["erro"]
+    return {
+        "sucesso": True,
+        "sem_leitura": True,
+        "a_actualizar": _estado["a_correr"],
+        "erro_rede": erro,
+        "aviso": (
+            "Este servidor não conseguiu aceder ao Google Notícias. Verifique a ligação à internet do computador ou do servidor."
+            if erro and not _estado["a_correr"]
+            else "A preparar a primeira leitura. Volta a aparecer em alguns segundos."
+        ),
+    }

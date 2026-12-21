@@ -72,7 +72,7 @@ export default function Panorama() {
   return (
     <main className="page">
       <Aviso>{erro}</Aviso>
-      <section className="kpis" aria-label="Eleições gerais de 2022">
+      <section className="kpis quatro" aria-label="Eleições gerais de 2022">
         <Kpi rotulo="Eleitores inscritos 2022" valor={fmtInt(ultima.eleitores_inscritos)} selo="OFICIAL" />
         <Kpi rotulo="Abstenção 2022" valor={`${ultima.abstencao_perc}%`} selo="OFICIAL" />
         <Kpi rotulo="Partidos com cadeira" valor={dados.partidos_com_cadeira_2022.length} selo="OFICIAL" />
