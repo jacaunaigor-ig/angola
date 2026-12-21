@@ -84,3 +84,5 @@ Em estrita conformidade com o **Princípio de Honestidade dos Dados**, cada arqu
 
 ### Correcção de `resultados_eleitorais_cne_2022.json` (alinhamento com a tabela publicada)
 Percentagens MPLA/UNITA e deputados de 15 províncias foram corrigidos a partir de `resultados_cne_2022_provincias_partidos.json`. Votos MPLA/UNITA = % × votos válidos (ESTIMADO); eleitores, votantes e abstenção provinciais continuam por conferir com a acta.
+
+Votos absolutos por província de 2022 em `resultados_eleitorais_cne_2022.json` vêm de tabelas publicadas que citam a CNE (ver `docs/auditoria_dados.md`, secção «Votos absolutos por província»). Eleitorado de Cabinda e Bengo: ESTIMADO.
