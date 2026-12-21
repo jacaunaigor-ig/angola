@@ -156,3 +156,12 @@ A API (`/api/territorio/unidades`) passa a servir `populacao_total` do censo def
 ## Panorama e cenários 2027
 
 Nova aba «Panorama» e `GET /api/eleicoes/panorama`: deputados, votos e % de todos os partidos com cadeira (CNE 2012, 2017, 2022; OFICIAL) e três cenários para 2027 (continuidade, tendência amortecida, tendência plena) mais um personalizado por deslocamento em pontos percentuais (ESTIMADO). Código em `war_room/projecao_2027.py`. A conversão em assentos é Hondt nacional sobre 220 lugares, porque não há votos por partido e província; o retroteste mostra que subestima o MPLA em ~12 lugares e sobrestima a UNITA em ~8 face ao resultado real, e é exibido na própria aba. Não se projecta abstenção nem recenseamento de 2027.
+
+## Actas por província (pesquisa)
+
+- O portal da CNE continua inacessível (ligação recusada). A ANGOP também não respondeu ao pedido de página. Obtive a tabela «Results» da Wikipédia, que cita a CNE: percentagem por partido e deputados por círculo, guardada em `data/raw/resultados_cne_2022_provincias_partidos.json` (fonte secundária, 1 casa decimal, sem votos absolutos).
+- Verificações: cada círculo soma 5 deputados; MPLA 57 + UNITA 33 = 90 (os 90 provinciais); Luanda, Cabinda e Zaire coincidem com o ficheiro do repositório e com notícias; a distribuição de cadeiras reproduz-se por Hondt a partir dessas percentagens.
+- **Achado:** só Luanda, Cabinda e Zaire do ficheiro `resultados_eleitorais_cne_2022.json` batem com a tabela. As outras 15 províncias têm percentagens diferentes (Huambo 49,3/47,7 vs 56,9/39,0; Malanje 58,2/38,0 vs 61,2/32,9; Namibe 60/35 vs 65,6/30,7), e Cuanza Norte e Namibe têm cadeiras trocadas (4/1 vs 3/2 e 3/2 vs 4/1). Sugere reconstrução, não cópia de acta, e altera o zonamento (Huambo passa de disputa a bastião por margem).
+- Luanda na tabela é o valor provisório (62,6/33,3); o definitivo noticiado é 62,25/33,62.
+- `scripts/auditar_dados.py` passa a assinalar estas diferenças (CNE-PCT, CNE-DEP).
+- Falta: confirmar contra o portal da CNE ou a acta; os votos absolutos por província continuam sem fonte.

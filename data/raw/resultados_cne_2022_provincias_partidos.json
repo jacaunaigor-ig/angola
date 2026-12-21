@@ -1,0 +1,349 @@
+{
+  "metadados": {
+    "titulo": "Eleições gerais 2022 — percentagem de votos válidos e deputados por círculo provincial",
+    "proveniencia": "OFICIAL (reproduzida)",
+    "fonte_primaria": "CNE Angola, portal de difusão de resultados (resultados2022eleicoesgerais.cne.ao) — inacessível a partir da sessão de trabalho; não confrontado directamente.",
+    "fonte_consultada": "Tabela «Results» da página da Wikipédia «2022 Angolan general election» (fonte citada: National Electoral Commission), obtida em 2026-12-21.",
+    "precisao": "Percentagens com 1 casa decimal; sem votos absolutos por província.",
+    "nota": "Os círculos provinciais elegem 5 deputados cada (90 no total; MPLA 57, UNITA 33). Os 130 do círculo nacional não estão repartidos por província. As percentagens de Luanda são as provisórias (62,6/33,3); o definitivo noticiado é 62,25/33,62.",
+    "verificacoes": "Σ deputados provinciais = 90 (57+33); cada círculo soma 5; Luanda, Cabinda e Zaire coincidem com o ficheiro anterior e com notícias (Zaire 52,10/36,25)."
+  },
+  "provincias": [
+    {
+      "provincia": "Bengo",
+      "codigo_cne": "AO-BGO",
+      "percentagem_validos": {
+        "MPLA": 55.4,
+        "UNITA": 39.2,
+        "PRS": 0.8,
+        "FNLA": 1.7,
+        "PHA": 1.0
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Benguela",
+      "codigo_cne": "AO-BEN",
+      "percentagem_validos": {
+        "MPLA": 54.4,
+        "UNITA": 42.3,
+        "PRS": 0.6,
+        "FNLA": 0.6,
+        "PHA": 1.0
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Bié",
+      "codigo_cne": "AO-BIE",
+      "percentagem_validos": {
+        "MPLA": 60.5,
+        "UNITA": 35.3,
+        "PRS": 0.9,
+        "FNLA": 0.8,
+        "PHA": 1.2
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Cabinda",
+      "codigo_cne": "AO-CAB",
+      "percentagem_validos": {
+        "MPLA": 26.4,
+        "UNITA": 68.6,
+        "PRS": 1.1,
+        "FNLA": 1.0,
+        "PHA": 0.9
+      },
+      "deputados_provinciais": {
+        "MPLA": 1,
+        "UNITA": 4,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Cuando Cubango",
+      "codigo_cne": "AO-CCU",
+      "percentagem_validos": {
+        "MPLA": 69.1,
+        "UNITA": 26.7,
+        "PRS": 0.9,
+        "FNLA": 0.7,
+        "PHA": 0.9
+      },
+      "deputados_provinciais": {
+        "MPLA": 4,
+        "UNITA": 1,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Cuanza Norte",
+      "codigo_cne": "AO-CNN",
+      "percentagem_validos": {
+        "MPLA": 60.7,
+        "UNITA": 32.5,
+        "PRS": 1.2,
+        "FNLA": 1.7,
+        "PHA": 1.3
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Cuanza Sul",
+      "codigo_cne": "AO-CUS",
+      "percentagem_validos": {
+        "MPLA": 68.0,
+        "UNITA": 27.2,
+        "PRS": 0.9,
+        "FNLA": 1.0,
+        "PHA": 1.4
+      },
+      "deputados_provinciais": {
+        "MPLA": 4,
+        "UNITA": 1,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Cunene",
+      "codigo_cne": "AO-CUN",
+      "percentagem_validos": {
+        "MPLA": 82.9,
+        "UNITA": 14.4,
+        "PRS": 0.6,
+        "FNLA": 0.5,
+        "PHA": 0.7
+      },
+      "deputados_provinciais": {
+        "MPLA": 5,
+        "UNITA": 0,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Huambo",
+      "codigo_cne": "AO-HUA",
+      "percentagem_validos": {
+        "MPLA": 56.9,
+        "UNITA": 39.0,
+        "PRS": 0.9,
+        "FNLA": 0.7,
+        "PHA": 0.9
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Huíla",
+      "codigo_cne": "AO-HUI",
+      "percentagem_validos": {
+        "MPLA": 69.2,
+        "UNITA": 27.2,
+        "PRS": 0.8,
+        "FNLA": 0.6,
+        "PHA": 0.9
+      },
+      "deputados_provinciais": {
+        "MPLA": 4,
+        "UNITA": 1,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Luanda",
+      "codigo_cne": "AO-LUA",
+      "percentagem_validos": {
+        "MPLA": 33.3,
+        "UNITA": 62.6,
+        "PRS": 0.5,
+        "FNLA": 0.9,
+        "PHA": 1.0
+      },
+      "deputados_provinciais": {
+        "MPLA": 2,
+        "UNITA": 3,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Lunda Norte",
+      "codigo_cne": "AO-LNO",
+      "percentagem_validos": {
+        "MPLA": 56.3,
+        "UNITA": 33.6,
+        "PRS": 5.5,
+        "FNLA": 1.3,
+        "PHA": 0.9
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Lunda Sul",
+      "codigo_cne": "AO-LSU",
+      "percentagem_validos": {
+        "MPLA": 52.5,
+        "UNITA": 34.4,
+        "PRS": 10.6,
+        "FNLA": 0.6,
+        "PHA": 0.6
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Malanje",
+      "codigo_cne": "AO-MAL",
+      "percentagem_validos": {
+        "MPLA": 61.2,
+        "UNITA": 32.9,
+        "PRS": 1.4,
+        "FNLA": 1.0,
+        "PHA": 1.3
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Moxico",
+      "codigo_cne": "AO-MOX",
+      "percentagem_validos": {
+        "MPLA": 68.0,
+        "UNITA": 26.6,
+        "PRS": 2.0,
+        "FNLA": 1.0,
+        "PHA": 0.8
+      },
+      "deputados_provinciais": {
+        "MPLA": 4,
+        "UNITA": 1,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Namibe",
+      "codigo_cne": "AO-NAM",
+      "percentagem_validos": {
+        "MPLA": 65.6,
+        "UNITA": 30.7,
+        "PRS": 0.7,
+        "FNLA": 0.6,
+        "PHA": 0.7
+      },
+      "deputados_provinciais": {
+        "MPLA": 4,
+        "UNITA": 1,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Uíge",
+      "codigo_cne": "AO-UIG",
+      "percentagem_validos": {
+        "MPLA": 57.6,
+        "UNITA": 35.3,
+        "PRS": 1.4,
+        "FNLA": 1.9,
+        "PHA": 1.3
+      },
+      "deputados_provinciais": {
+        "MPLA": 3,
+        "UNITA": 2,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Zaire",
+      "codigo_cne": "AO-ZAI",
+      "percentagem_validos": {
+        "MPLA": 36.3,
+        "UNITA": 52.1,
+        "PRS": 0.8,
+        "FNLA": 7.3,
+        "PHA": 1.0
+      },
+      "deputados_provinciais": {
+        "MPLA": 2,
+        "UNITA": 3,
+        "PRS": 0,
+        "FNLA": 0,
+        "PHA": 0
+      }
+    },
+    {
+      "provincia": "Overseas Angolans",
+      "codigo_cne": null,
+      "percentagem_validos": {
+        "MPLA": 50.5,
+        "UNITA": 46.8,
+        "PRS": 0.2,
+        "FNLA": 0.6,
+        "PHA": 0.8
+      },
+      "nome": "Angolanos no estrangeiro (círculo nacional)"
+    }
+  ]
+}
