@@ -436,9 +436,9 @@ export default function Comando({ dados, territorio, plano, setPlano, versao, se
       <section className="kpis" aria-label="Indicadores nacionais">
         <Kpi rotulo="Eleitorado 2022 (Σ províncias)" valor={fmtInt(soma("eleitores_cne"))} selo="ESTIMADO" carregando={aCarregar} />
         <Kpi
-          rotulo={`População (${linhas.filter((r) => Number(r.populacao_total) > 0).length} de ${linhas.length} prov.)`}
+          rotulo={`População Censo 2024 (${linhas.filter((r) => Number(r.populacao_total) > 0).length} de ${linhas.length} prov.)`}
           valor={fmtInt(soma("populacao_total"))}
-          selo="ESTIMADO"
+          selo={linhas.length && linhas.every((r) => r.proveniencia_populacao === "OFICIAL") ? "OFICIAL" : "ESTIMADO"}
           carregando={aCarregar}
         />
         <article className="kpi kpi-bastiao">

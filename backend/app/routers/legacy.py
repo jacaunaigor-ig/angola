@@ -701,6 +701,7 @@ def territory_units(
         ine_lista=ine,
         de_para=de_para,
         ancorar=_ancorar_geometria,
+        censo=_read_json(RAW / "populacao_rgph2024_ine.json", {}),
     )
 
     ambito = nomes_no_ambito(plano_codigo, territorio)
