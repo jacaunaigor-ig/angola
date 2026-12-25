@@ -17,6 +17,7 @@ ESPERADA = [
     "09_rls.sql",
     "10_ed25519.sql",
     "11_queixas.sql",
+    "12_alinhar_visitas_api.sql",
 ]
 
 

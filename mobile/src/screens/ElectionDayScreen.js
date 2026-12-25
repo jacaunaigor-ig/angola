@@ -10,32 +10,43 @@ import {
   Image,
   Platform,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { THEME } from '../theme/theme';
 import { generateUUID } from '../services/offlineStorage';
-import { apiService } from '../services/api';
+import { filaAtas } from '../services/filaAtas';
 import { cryptoSignService } from '../services/cryptoSignService';
 
-const FILA_ATAS_PENDENTES = 'dia_d_atas_pendentes_v1';
+// Assembleia de demonstração (seed 02). Falta a API devolver a que está atribuída ao delegado.
+const LOCAL_DEMONSTRACAO = 'c0000000-0000-0000-0000-000000000001';
+
+function metrosEntre(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(h));
+}
 
 export default function ElectionDayScreen() {
   const [abaAtiva, setAbaAtiva] = useState('AFALUENCIA'); // 'AFALUENCIA' | 'ATAS'
 
   // Estados da Ata de Apuramento
   const [mesaNumero, setMesaNumero] = useState('1');
-  const [votosFavoraveis, setVotosFavoraveis] = useState('184');
-  const [votosOponentes, setVotosOponentes] = useState('142');
-  const [votosNulos, setVotosNulos] = useState('6');
-  const [votosBrancos, setVotosBrancos] = useState('2');
+  const [votosFavoraveis, setVotosFavoraveis] = useState('');
+  const [votosOponentes, setVotosOponentes] = useState('');
+  const [votosNulos, setVotosNulos] = useState('');
+  const [votosBrancos, setVotosBrancos] = useState('');
   const [fotoCapturada, setFotoCapturada] = useState(false);
   const [fotoHash, setFotoHash] = useState('');
   const [fotoUri, setFotoUri] = useState('');
   const [fotoMime, setFotoMime] = useState('image/jpeg');
   const [fotoTamanho, setFotoTamanho] = useState(0);
-  const [storageKeyFoto, setStorageKeyFoto] = useState('');
-  const [distanciaMetros, setDistanciaMetros] = useState(48.5); // Simulação de 48.5m da escola
+  const [distanciaMetros, setDistanciaMetros] = useState(null); // null enquanto não há GPS
+  const [atasPendentes, setAtasPendentes] = useState(0);
   const [enviandoAta, setEnviandoAta] = useState(false);
   const [ataEnviadaComSucesso, setAtaEnviadaComSucesso] = useState(false);
   const [identidadeFiscal, setIdentidadeFiscal] = useState(null);
@@ -46,10 +57,36 @@ export default function ElectionDayScreen() {
     cryptoSignService.obterOuCriarIdentidadeFiscal()
       .then((identidade) => setIdentidadeFiscal(identidade))
       .catch((err) => console.warn('[Crypto] Erro ao carregar identidade:', err));
+    lerPosicao().catch((err) => console.warn('[GPS]', err.message));
+    reenviarPendentes();
+    const relogio = setInterval(reenviarPendentes, 60000);
+    return () => clearInterval(relogio);
   }, []);
+
+  const lerPosicao = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') throw new Error('Autorize a localização para submeter a ata.');
+    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    const ponto = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+    setDistanciaMetros(Math.round(metrosEntre(ponto, assembleiaAtribuida.coordenadas_oficiais)));
+    return ponto;
+  };
+
+  const reenviarPendentes = async () => {
+    try {
+      const total = await filaAtas.contar();
+      setAtasPendentes(total);
+      if (total === 0) return;
+      const resultado = await filaAtas.reenviar();
+      setAtasPendentes(resultado.pendentes);
+    } catch (err) {
+      console.warn('[Dia D] Reenvio adiado:', err.message);
+    }
+  };
 
   // Assembleia oficial atribuída ao delegado de lista
   const assembleiaAtribuida = {
+    id: LOCAL_DEMONSTRACAO,
     nome: 'Escola Primária 1024 - Morro Bento',
     codigo_cne: 'CNE-LUA-TAL-001',
     municipio: 'Talatona, Luanda',
@@ -106,7 +143,6 @@ export default function ElectionDayScreen() {
       setFotoTamanho(tamanho);
       setFotoHash(hashLocal);
       setFotoCapturada(true);
-      setStorageKeyFoto('');
     } catch (err) {
       Alert.alert('Captura falhou', err.message || 'Não foi possível abrir a câmara neste aparelho.');
     }
@@ -118,90 +154,53 @@ export default function ElectionDayScreen() {
       return;
     }
 
+    const campos = [mesaNumero, votosFavoraveis, votosOponentes, votosNulos, votosBrancos];
+    if (campos.some((v) => !/^\d+$/.test(String(v).trim())) || parseInt(mesaNumero, 10) < 1) {
+      Alert.alert('Contagem incompleta', 'Preencha todos os campos com os números da ata. Use 0 quando não houver votos.');
+      return;
+    }
+
     setEnviandoAta(true);
     try {
-      const ataId = generateUUID();
-      const localVotoId = assembleiaAtribuida.id || 'e0000000-0000-0000-0000-000000000001';
-      const timestampIso = new Date().toISOString();
-
-      let hashFotoFinal = fotoHash;
-      let fotoUrl = `/api/evidencias/storage/atas/${localVotoId}/${ataId}.jpg`;
-      let uploadOk = false;
-      if (fotoUri) {
-        try {
-          const ticket = await apiService.pedirTicketUploadAta({
-            nomeArquivo: `ata-mesa-${mesaNumero}.jpg`,
-            mimeType: fotoMime,
-            tamanhoBytes: Math.max(fotoTamanho, 1),
-            sha256: fotoHash,
-          });
-          const enviado = await apiService.enviarBinarioAta(ticket.upload_url, fotoUri, fotoMime);
-          hashFotoFinal = enviado.sha256 || fotoHash;
-          fotoUrl = ticket.public_url;
-          setFotoHash(hashFotoFinal);
-          setStorageKeyFoto(ticket.storage_key);
-          uploadOk = true;
-        } catch (err) {
-          console.warn('[Dia D] Fotografia não enviada para o storage:', err.message);
-        }
+      let posicao;
+      try {
+        posicao = await lerPosicao();
+      } catch (err) {
+        Alert.alert('Sem localização', err.message || 'Ligue o GPS e tente de novo. A ata precisa do local real de envio.');
+        return;
       }
-
-      // 1. Assina digitalmente o pacote canônico com a chave Ed25519 do delegado
-      const assinaturaResult = await cryptoSignService.assinarAtaApuramento({
-        local_voto_id: localVotoId,
-        mesa_numero: parseInt(mesaNumero, 10) || 1,
-        votos_favoraveis: parseInt(votosFavoraveis, 10) || 0,
-        votos_oponentes: parseInt(votosOponentes, 10) || 0,
-        votos_nulos: parseInt(votosNulos, 10) || 0,
-        votos_brancos: parseInt(votosBrancos, 10) || 0,
+      const ataId = generateUUID();
+      const dados = {
+        local_voto_id: assembleiaAtribuida.id,
+        mesa_numero: parseInt(mesaNumero, 10),
+        votos_favoraveis: parseInt(votosFavoraveis, 10),
+        votos_oponentes: parseInt(votosOponentes, 10),
+        votos_nulos: parseInt(votosNulos, 10),
+        votos_brancos: parseInt(votosBrancos, 10),
         total_votantes: totalVotantesCalculado,
-        foto_hash_sha256: hashFotoFinal,
-        registado_em: timestampIso,
-        localizacao: {
-          longitude: assembleiaAtribuida.coordenadas_oficiais.longitude,
-          latitude: assembleiaAtribuida.coordenadas_oficiais.latitude,
-        },
-      });
-
-      const payload = {
-        id: ataId,
-        local_voto_id: localVotoId,
-        mesa_numero: parseInt(mesaNumero, 10) || 1,
-        votos_favoraveis: parseInt(votosFavoraveis, 10) || 0,
-        votos_oponentes: parseInt(votosOponentes, 10) || 0,
-        votos_nulos: parseInt(votosNulos, 10) || 0,
-        votos_brancos: parseInt(votosBrancos, 10) || 0,
-        total_votantes: totalVotantesCalculado,
-        foto_ata_url: fotoUrl,
-        foto_hash_sha256: hashFotoFinal,
-        assinatura_digital_ed25519: assinaturaResult.assinatura_digital_ed25519,
-        chave_publica_delegado_ed25519: assinaturaResult.chave_publica_delegado_ed25519,
-        localizacao_envio: {
-          longitude: assembleiaAtribuida.coordenadas_oficiais.longitude,
-          latitude: assembleiaAtribuida.coordenadas_oficiais.latitude,
-        },
-        registado_em: timestampIso,
+        foto_hash_sha256: fotoHash,
+        registado_em: new Date().toISOString(),
       };
 
-      let resp = null;
-      let transmitida = true;
-      try {
-        resp = await apiService.submeterAta(payload);
-      } catch (err) {
-        // Sem ligação ou API recusou: a ata fica assinada no aparelho e NUNCA é dada como entregue.
-        transmitida = false;
-        console.warn('[Dia D] Ata não transmitida, guardada na fila local:', err.message);
-        const bruto = await AsyncStorage.getItem(FILA_ATAS_PENDENTES);
-        const fila = bruto ? JSON.parse(bruto) : [];
-        fila.push({
-          payload,
-          fotoUri,
-          uploadOk,
-          guardado_em: timestampIso,
-          motivo: String(err.message || 'falha de rede'),
-        });
-        await AsyncStorage.setItem(FILA_ATAS_PENDENTES, JSON.stringify(fila));
+      const assinaturaResult = await cryptoSignService.assinarAtaApuramento({ ...dados, localizacao: posicao });
+      const payload = {
+        id: ataId,
+        ...dados,
+        foto_ata_url: '',
+        assinatura_digital_ed25519: assinaturaResult.assinatura_digital_ed25519,
+        chave_publica_delegado_ed25519: assinaturaResult.chave_publica_delegado_ed25519,
+        localizacao_envio: posicao,
+      };
+
+      // Primeiro grava no aparelho, depois transmite: uma falha a meio não perde a ata.
+      await filaAtas.guardar({ payload, fotoUri, fotoMime, fotoTamanho });
+      const resultado = await filaAtas.reenviar();
+      let transmitida = !(await filaAtas.estaPendente(ataId));
+      if (!transmitida && !resultado.erro) {
+        await filaAtas.reenviar();
+        transmitida = !(await filaAtas.estaPendente(ataId));
       }
+      setAtasPendentes(await filaAtas.contar());
 
       setReciboCriptografico({
         ataId,
@@ -210,7 +209,7 @@ export default function ElectionDayScreen() {
         sha256Foto: fotoHash,
         dataHash: assinaturaResult.dados_hash_sha256,
         transmitida,
-        status: transmitida ? resp?.ata?.status || 'RECEBIDA' : 'PENDENTE_ENVIO',
+        status: transmitida ? 'RECEBIDA' : 'PENDENTE_ENVIO',
       });
       setAtaEnviadaComSucesso(true);
       setTimeout(() => setAtaEnviadaComSucesso(false), 12000);
@@ -222,7 +221,8 @@ export default function ElectionDayScreen() {
     }
   };
 
-  const dentroDoPerimetro = distanciaMetros <= 300.0;
+  const semGps = distanciaMetros === null;
+  const dentroDoPerimetro = !semGps && distanciaMetros <= 300.0;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -280,7 +280,7 @@ export default function ElectionDayScreen() {
           <View style={styles.alertBanner}>
             <Text style={styles.alertIcon}>⚠️</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.alertTitle}>Alerta de Mobilização (Talatona)</Text>
+              <Text style={styles.alertTitle}>DEMONSTRAÇÃO · Alerta de Mobilização (Talatona)</Text>
               <Text style={styles.alertDesc}>
                 Afluência desacelerou na última medição das 14h (51%). Acione os brigadistas motorizados para transporte de idosos e jovens até às 17h.
               </Text>
@@ -288,7 +288,7 @@ export default function ElectionDayScreen() {
           </View>
 
           {/* Gráfico / Histórico de Horas */}
-          <Text style={styles.sectionHeading}>Medições de Afluência às Urnas</Text>
+          <Text style={styles.sectionHeading}>Medições de Afluência às Urnas (exemplo, não são dados reais)</Text>
           {historicoAfluencia.map((item, idx) => (
             <View key={idx} style={styles.afluenciaCard}>
               <View style={styles.afluenciaRow}>
@@ -328,8 +328,8 @@ export default function ElectionDayScreen() {
               </Text>
               <Text style={styles.sucessoTexto}>
                 {reciboCriptografico?.transmitida === false
-                  ? 'Sem ligação à central. A ata ficou guardada e assinada neste aparelho; reenvie quando houver rede.'
-                  : `Validação espacial concluída: registo executado a ${distanciaMetros}m da mesa oficial.`}
+                  ? 'Sem ligação à central. A ata ficou guardada e assinada neste aparelho e segue sozinha quando houver rede.'
+                  : `Registo feito a ${distanciaMetros} m da assembleia.`}
               </Text>
               {reciboCriptografico && (
                 <View style={styles.cryptoReceiptBox}>
@@ -349,6 +349,16 @@ export default function ElectionDayScreen() {
                 </View>
               )}
             </View>
+          ) : null}
+
+          {atasPendentes > 0 ? (
+            <TouchableOpacity style={styles.alertBanner} onPress={reenviarPendentes}>
+              <Text style={styles.alertIcon}>⏳</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.alertTitle}>{atasPendentes} ata(s) por transmitir</Text>
+                <Text style={styles.alertDesc}>Toque para tentar agora. O reenvio é automático a cada minuto.</Text>
+              </View>
+            </TouchableOpacity>
           ) : null}
 
           {/* Indicador de Geofencing Anti-Fraude */}
@@ -371,13 +381,15 @@ export default function ElectionDayScreen() {
                   { color: dentroDoPerimetro ? THEME.colors.bastaio : THEME.colors.oposicao },
                 ]}
               >
-                {dentroDoPerimetro
+                {semGps
+                  ? 'À espera do GPS'
+                  : dentroDoPerimetro
                   ? `Dentro do Perímetro Oficial (${distanciaMetros}m)`
                   : `Fora da Assembleia de Voto (${distanciaMetros}m)`}
               </Text>
               <Text style={styles.geofenceSub}>
                 {dentroDoPerimetro
-                  ? 'Coordenadas validadas via PostGIS ST_Distance contra o cadastro da CNE.'
+                  ? 'Distância medida pelo GPS do aparelho. A central volta a calcular ao receber a ata.'
                   : 'Atenção: Submissões a mais de 300m serão marcadas como SUSPEITAS.'}
               </Text>
             </View>
@@ -462,7 +474,6 @@ export default function ElectionDayScreen() {
             {fotoCapturada ? (
               <Text style={styles.hashText}>
                 SHA-256: {fotoHash.slice(0, 24)}...
-                {storageKeyFoto ? ' · storage OK' : ''}
               </Text>
             ) : (
               <Text style={styles.cameraSub}>Câmara nativa. O hash e o PUT ao ticket acontecem na transmissão.</Text>

@@ -29,13 +29,9 @@ const FAIXAS_ETARIAS = ['18-24', '25-35', '36-50', '50+'];
 export default function ActivistDoorToDoorScreen() {
   const [sentimento, setSentimento] = useState(null); // 'POSITIVO' | 'NEUTRO' | 'NEGATIVO'
   const [doresSelecionadas, setDoresSelecionadas] = useState([]);
-  const [faixaEtaria, setFaixaEtaria] = useState('18-24');
+  const [faixaEtaria, setFaixaEtaria] = useState(null);
   const [observacoes, setObservacoes] = useState('');
-  const [coordenadas, setCoordenadas] = useState({
-    latitude: -8.9160,
-    longitude: 13.2660,
-    precisao: 3.8,
-  });
+  const [coordenadas, setCoordenadas] = useState(null); // null enquanto não há GPS
   const [pendencias, setPendencias] = useState(0);
   const [salvando, setSalvando] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState('');
@@ -85,13 +81,11 @@ export default function ActivistDoorToDoorScreen() {
             precisao: pos.coords.accuracy ? Math.round(pos.coords.accuracy) : 4.5,
           });
         },
-        () => {
-          setCoordenadas({ latitude: -8.9165, longitude: 13.2664, precisao: 4.2 });
-        },
+        () => setCoordenadas(null),
         { enableHighAccuracy: false, timeout: 5000 }
       );
     } else {
-      setCoordenadas({ latitude: -8.9165, longitude: 13.2664, precisao: 4.2 });
+      setCoordenadas(null);
     }
   };
 
@@ -109,6 +103,12 @@ export default function ActivistDoorToDoorScreen() {
       return;
     }
 
+    if (!coordenadas) {
+      Alert.alert('Sem localização', 'Ligue o GPS e autorize a localização. A visita não é gravada com um local inventado.');
+      capturarLocalizacaoNativa();
+      return;
+    }
+
     setSalvando(true);
     try {
       const identity = await offlineStorage.obterIdentidade();
@@ -121,7 +121,6 @@ export default function ActivistDoorToDoorScreen() {
         id: uuidVisita,
         campanha_id: identity.campanha_id,
         ativista_id: identity.ativista_id,
-        municipio: 'Talatona',
         localizacao: {
           latitude: coordenadas.latitude,
           longitude: coordenadas.longitude,
@@ -134,7 +133,6 @@ export default function ActivistDoorToDoorScreen() {
         registado_em: new Date().toISOString(),
         metadados_aparelho: {
           plataforma: 'mobile',
-          bateria: 85,
         },
       };
 
@@ -163,7 +161,7 @@ export default function ActivistDoorToDoorScreen() {
     if (res.sucesso) {
       Alert.alert('Fila enviada', `${res.total_sincronizadas || 0} visitas chegaram à sala de comando.`);
     } else {
-      Alert.alert('Sem rede', `${res.total_pendentes} visitas continuam no telemóvel.`);
+      Alert.alert('Nem tudo foi enviado', `${res.total_pendentes} visitas continuam no telemóvel. ${res.erro || ''}`.trim());
     }
   };
 
@@ -186,7 +184,7 @@ export default function ActivistDoorToDoorScreen() {
 
         <View style={styles.gpsCard}>
           <Text style={styles.gpsCoords}>
-            {coordenadas.latitude.toFixed(4)}, {coordenadas.longitude.toFixed(4)}
+            {coordenadas ? `${coordenadas.latitude.toFixed(4)}, ${coordenadas.longitude.toFixed(4)}` : 'À espera do GPS'}
           </Text>
           <Text style={styles.gpsPrecision}>Posição perturbada ~110 m · Lei 22/11</Text>
         </View>

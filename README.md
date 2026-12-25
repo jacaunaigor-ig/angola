@@ -94,7 +94,7 @@ war_room/       Núcleo analítico em Python, sem dependência de web
 web/            Sala de comando React — cliente operacional
 mobile/         App Expo: campo, Dia D, assinatura Ed25519
 data/raw/       Dados com proveniência; ver data/raw/README.md
-database/       Esquema PostGIS, seeds e migrations 01–11, por esta ordem
+database/       Esquema PostGIS, seeds e migrations 01–12, por esta ordem
 geo_angola/     Malha administrativa, municípios, comunas e bairros OSM
 docs/           Arquitectura, roadmap, privacidade, legal, auditoria e demo
 comercial/      HTML de apresentação (gerado por scripts/)

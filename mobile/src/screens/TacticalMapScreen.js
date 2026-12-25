@@ -77,11 +77,19 @@ export default function TacticalMapScreen({ navigation, onNavigateToDoorToDoor }
         return THEME.colors.bastaio;
       case 'OPOSICAO':
         return THEME.colors.oposicao;
+      case 'SEM_DADOS':
+        return THEME.colors.textSecondary;
       default:
         return THEME.colors.batalha;
     }
   };
 
+  const campo = dadosTaticos?.inteligencia_campo;
+  const percJovens = campo?.total_visitas ? campo.demografia_jovem?.perc_juventude ?? 0 : null;
+  const dores = (campo?.principais_dores || []).map((item) => ({
+    ...item,
+    percentual: campo.total_visitas ? Math.round((item.frequencia * 1000) / campo.total_visitas) / 10 : 0,
+  }));
   const indicador = dadosTaticos?.indicador_risco || {
     cor: '🟡',
     status: 'CAMPO_BATALHA',
@@ -194,9 +202,9 @@ export default function TacticalMapScreen({ navigation, onNavigateToDoorToDoor }
               {/* Métrica da Demografia Jovem (18-35 anos) */}
               <View style={styles.statCard}>
                 <View style={styles.statRow}>
-                  <Text style={styles.statLabel}>Eleitorado Jovem (18-35)</Text>
+                  <Text style={styles.statLabel}>Jovens nas visitas (18-35)</Text>
                   <Text style={styles.statHighlight}>
-                    {dadosTaticos?.inteligencia_campo?.demografia_jovem?.perc_juventude || 62}% do eleitorado
+                    {percJovens === null ? 'sem dados' : `${percJovens}% das visitas`}
                   </Text>
                 </View>
                 <View style={styles.progressBarBg}>
@@ -204,7 +212,7 @@ export default function TacticalMapScreen({ navigation, onNavigateToDoorToDoor }
                     style={[
                       styles.progressBarFill,
                       {
-                        width: `${dadosTaticos?.inteligencia_campo?.demografia_jovem?.perc_juventude || 62}%`,
+                        width: `${percJovens ?? 0}%`,
                         backgroundColor: THEME.colors.accent,
                       },
                     ]}
@@ -214,11 +222,8 @@ export default function TacticalMapScreen({ navigation, onNavigateToDoorToDoor }
 
               {/* Ranking das Dores do Eleitorado */}
               <Text style={styles.sectionHeading}>🚨 Dores Críticas para Discurso Político</Text>
-              {(dadosTaticos?.inteligencia_campo?.principais_dores || [
-                { dor: 'EMPREGO', percentual: 42.0 },
-                { dor: 'AGUA', percentual: 35.5 },
-                { dor: 'ENERGIA', percentual: 22.5 },
-              ]).map((item, idx) => (
+              {dores.length === 0 ? <Text style={styles.statLabel}>Sem visitas registadas neste município.</Text> : null}
+              {dores.map((item, idx) => (
                 <View key={idx} style={styles.dorItem}>
                   <View style={styles.dorHeader}>
                     <Text style={styles.dorNome}>

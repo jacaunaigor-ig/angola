@@ -24,6 +24,7 @@ from war_room.motor_hondt import (
     simular_hondt_provincial,
 )
 
+from ..database import fixar_campanha, ligacao
 from ..events import cancelar, publicar_ata, subscrever
 from ..schemas import (
     AtaSubmissionRequest,
@@ -129,7 +130,7 @@ def nearby_polling_places(
         params.append(zonamento.upper())
     query += " ORDER BY distancia_metros LIMIT %s"
     params.append(limite)
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         rows = connection.execute(query, params).fetchall()
     if formato == "geojson":
         return {
@@ -165,7 +166,7 @@ def nearby_polling_places(
 
 @router.get("/locais-voto/{place_id}")
 def get_polling_place(place_id: UUID, request: Request):
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         row = connection.execute(
             """
             SELECT id, codigo_cne, nome, provincia, municipio, comuna_distrito,
@@ -191,7 +192,8 @@ def municipality_summary(
     if campanha_id and str(campanha_id) != user["campaign_id"]:
         raise HTTPException(status_code=403, detail="A campanha não corresponde ao token autenticado.")
     campaign_id = UUID(user["campaign_id"])
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
+        fixar_campanha(connection, campaign_id)
         place_stats = connection.execute(
             """
             SELECT count(*) AS total_assembleias,
@@ -214,9 +216,12 @@ def municipality_summary(
                 count(*) FILTER (WHERE sentimento = 'NEUTRO') AS neutro,
                 count(*) FILTER (WHERE sentimento = 'NEGATIVO') AS negativo,
                 count(*) FILTER (WHERE eleitor_jovem) AS jovens
-            FROM visitas_terreno vt JOIN locais_voto lv
-              ON ST_DWithin(vt.localizacao, lv.localizacao, 3000)
-            WHERE lower(lv.municipio) = lower(%s){campaign_filter}
+            FROM visitas_terreno vt
+            WHERE EXISTS (
+                SELECT 1 FROM locais_voto lv
+                WHERE lower(lv.municipio) = lower(%s)
+                  AND ST_DWithin(vt.localizacao, lv.localizacao, 3000)
+            ){campaign_filter}
             """,
             visit_params,
         ).fetchone()
@@ -224,9 +229,12 @@ def municipality_summary(
             f"""
             SELECT concern AS dor, count(*) AS frequencia
             FROM visitas_terreno vt
-            JOIN locais_voto lv ON ST_DWithin(vt.localizacao, lv.localizacao, 3000)
             CROSS JOIN LATERAL unnest(vt.dores_prioritarias) AS concern
-            WHERE lower(lv.municipio) = lower(%s){campaign_filter}
+            WHERE EXISTS (
+                SELECT 1 FROM locais_voto lv
+                WHERE lower(lv.municipio) = lower(%s)
+                  AND ST_DWithin(vt.localizacao, lv.localizacao, 3000)
+            ){campaign_filter}
             GROUP BY concern ORDER BY frequencia DESC LIMIT 5
             """,
             visit_params,
@@ -287,7 +295,8 @@ def national_summary(
     campaign_id = UUID(user["campaign_id"])
     campaign_clause = " WHERE campanha_id = %s"
     params = (campaign_id,)
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
+        fixar_campanha(connection, campaign_id)
         totals = connection.execute(
             f"""
             SELECT count(*) AS total_visitas,
@@ -756,7 +765,8 @@ def election_count(
     campaign_id = UUID(user["campaign_id"])
     campaign_clause = " WHERE campanha_id = %s"
     params = (campaign_id,)
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
+        fixar_campanha(connection, campaign_id)
         totals = connection.execute(
             f"""
             SELECT count(*) AS total_atas_recebidas,
@@ -816,6 +826,17 @@ def election_count(
     }
 
 
+def _ata_publica(row: dict, assinatura_valida: bool) -> dict:
+    return {
+        "id": str(row["id"]),
+        "status": row["status"],
+        "distancia_assembleia_metros": row["distancia_assembleia_metros"],
+        "alerta_revisao_humana": row["status"] == "SUSPEITA",
+        "assinatura_digital_verificada": assinatura_valida,
+        "cadeia_custodia": "ASSINADA_DIGITALMENTE_ED25519" if assinatura_valida else "SHA256_INTEGRIDADE",
+    }
+
+
 @router.post("/dia-d/submeter-ata")
 def submit_election_record(
     payload: AtaSubmissionRequest,
@@ -844,35 +865,52 @@ def submit_election_record(
         not user.get("ativista_id") or str(activist_id) != user["ativista_id"]
     ):
         raise HTTPException(status_code=403, detail="O utilizador não está associado ao delegado informado.")
-    registered = payload.registado_em.isoformat() if payload.registado_em else datetime.now(UTC).isoformat()
-    canonical_bytes = montar_digest_canonico_ata(
-        local_voto_id=str(place_id),
-        mesa_numero=payload.mesa_numero,
-        votos_favoraveis=payload.votos_favoraveis,
-        votos_oponentes=payload.votos_oponentes,
-        votos_nulos=payload.votos_nulos,
-        votos_brancos=payload.votos_brancos,
-        total_votantes=payload.total_votantes,
-        foto_hash_sha256=payload.foto_hash_sha256,
-        registado_em=registered,
-        longitude=longitude,
-        latitude=latitude,
-    )
-    data_hash = hashlib.sha256(canonical_bytes).hexdigest()
+    momento = payload.registado_em or datetime.now(UTC)
+    registered = momento.isoformat()
+
+    def canonico(instante: str) -> bytes:
+        return montar_digest_canonico_ata(
+            local_voto_id=str(place_id),
+            mesa_numero=payload.mesa_numero,
+            votos_favoraveis=payload.votos_favoraveis,
+            votos_oponentes=payload.votos_oponentes,
+            votos_nulos=payload.votos_nulos,
+            votos_brancos=payload.votos_brancos,
+            total_votantes=payload.total_votantes,
+            foto_hash_sha256=payload.foto_hash_sha256,
+            registado_em=instante,
+            longitude=longitude,
+            latitude=latitude,
+        )
+
+    # O aparelho assina o texto do instante como o JavaScript o escreve (…T12:00:00.123Z);
+    # o Pydantic devolve o mesmo instante como +00:00. As duas grafias são o mesmo momento.
+    grafias = [registered]
+    if momento.tzinfo is not None:
+        utc = momento.astimezone(UTC)
+        grafias += [utc.isoformat(timespec="milliseconds").replace("+00:00", "Z"), utc.isoformat().replace("+00:00", "Z")]
+    canonical_bytes = canonico(grafias[0])
 
     assinatura_valida = False
     if payload.assinatura_digital_ed25519 and payload.chave_publica_delegado_ed25519:
-        if not verificar_assinatura_ed25519(
-            payload.chave_publica_delegado_ed25519,
-            payload.assinatura_digital_ed25519,
-            canonical_bytes,
-        ):
+        for grafia in grafias:
+            candidato = canonico(grafia)
+            if verificar_assinatura_ed25519(
+                payload.chave_publica_delegado_ed25519,
+                payload.assinatura_digital_ed25519,
+                candidato,
+            ):
+                canonical_bytes = candidato
+                assinatura_valida = True
+                break
+        if not assinatura_valida:
             raise HTTPException(
                 status_code=400,
                 detail="Assinatura digital Ed25519 inválida para os dados apurados nesta ata.",
             )
-        assinatura_valida = True
-    with request.app.state.db_pool.connection() as connection:
+    data_hash = hashlib.sha256(canonical_bytes).hexdigest()
+    soma = payload.votos_favoraveis + payload.votos_oponentes + payload.votos_nulos + payload.votos_brancos
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -888,6 +926,35 @@ def submit_election_record(
             ).fetchone()
             if not assigned_activist:
                 raise HTTPException(status_code=403, detail="Delegado ou assembleia não atribuídos à campanha.")
+            existente = connection.execute(
+                """
+                SELECT id, status, distancia_assembleia_metros, dados_hash_sha256
+                FROM atas_apuramento WHERE id = %s AND campanha_id = %s
+                """,
+                (ata_id, campaign_id),
+            ).fetchone()
+            if existente:
+                # Reenvio depois de resposta perdida: o conteúdo é o mesmo, a ata já está segura.
+                if (existente["dados_hash_sha256"] or "").strip() == data_hash:
+                    return {
+                        "sucesso": True,
+                        "duplicada": True,
+                        "mensagem": "Ata já recebida anteriormente com o mesmo conteúdo.",
+                        "ata": _ata_publica(existente, assinatura_valida),
+                    }
+                raise HTTPException(status_code=409, detail="A ata já foi recebida; não pode ser reescrita.")
+            local = connection.execute(
+                "SELECT total_mesas, total_eleitores_aptos FROM locais_voto WHERE id = %s", (place_id,)
+            ).fetchone()
+            if not local:
+                raise HTTPException(status_code=422, detail="Assembleia de voto não encontrada no cadastro.")
+            # Número impossível não é recusado (perder-se-ia a prova): entra marcado para revisão humana.
+            aptos = local["total_eleitores_aptos"]
+            incoerente = (
+                soma > payload.total_votantes
+                or payload.mesa_numero > local["total_mesas"]
+                or (aptos > 0 and payload.total_votantes > aptos)
+            )
             try:
                 row = connection.execute(
                     """
@@ -896,11 +963,11 @@ def submit_election_record(
                         votos_favoraveis, votos_oponentes, votos_nulos, votos_brancos,
                         total_votantes, foto_ata_url, foto_hash_sha256, dados_hash_sha256,
                         localizacao_envio, registado_em, sincronizado_em,
-                        assinatura_ed25519, chave_publica_ed25519
+                        assinatura_ed25519, chave_publica_ed25519, status
                     ) VALUES (
                         %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                         ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geography, %s, clock_timestamp(),
-                        %s, %s
+                        %s, %s, %s
                     )
                     ON CONFLICT (id) DO NOTHING
                     RETURNING id, status, distancia_assembleia_metros
@@ -914,6 +981,7 @@ def submit_election_record(
                         longitude, latitude, registered,
                         payload.assinatura_digital_ed25519,
                         payload.chave_publica_delegado_ed25519,
+                        "SUSPEITA" if incoerente else "PENDENTE",
                     ),
                 ).fetchone()
             except Error as exc:
@@ -922,14 +990,7 @@ def submit_election_record(
                 raise
     if row is None:
         raise HTTPException(status_code=409, detail="A ata já foi recebida; não pode ser reescrita.")
-    ata = {
-        "id": str(row["id"]),
-        "status": row["status"],
-        "distancia_assembleia_metros": row["distancia_assembleia_metros"],
-        "alerta_revisao_humana": row["status"] == "SUSPEITA",
-        "assinatura_digital_verificada": assinatura_valida,
-        "cadeia_custodia": "ASSINADA_DIGITALMENTE_ED25519" if assinatura_valida else "SHA256_INTEGRIDADE",
-    }
+    ata = _ata_publica(row, assinatura_valida)
     publicar_ata(
         {
             "tipo": "ata",
@@ -1006,7 +1067,7 @@ def create_legal_case(
     campaign = payload.campanha_id or UUID(user["campaign_id"])
     if str(campaign) != user["campaign_id"]:
         raise HTTPException(status_code=403, detail="A campanha não corresponde ao token autenticado.")
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -1043,7 +1104,7 @@ def list_legal_cases(
 ):
     if str(campanha_id) != user["campaign_id"]:
         raise HTTPException(status_code=403, detail="A campanha não corresponde ao token autenticado.")
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         connection.execute(
             "SELECT set_config('app.current_campanha_id', %s, true)",
             (str(campanha_id),),
@@ -1060,11 +1121,26 @@ def list_legal_cases(
     return {"sucesso": True, "total": len(rows), "casos": rows}
 
 
+def _rascunho_valido(draft) -> bool:
+    if not isinstance(draft, dict):
+        return False
+    propostas = draft.get("compromissos_propostas")
+    return (
+        all(isinstance(draft.get(chave), str) for chave in ("hook_abertura", "tom_adotado", "bloco_juventude"))
+        and isinstance(draft.get("armadilhas_a_evitar"), list)
+        and isinstance(propostas, list)
+        and all(
+            isinstance(p, dict) and isinstance(p.get("dor_associada"), str) and isinstance(p.get("texto_proposta"), str)
+            for p in propostas
+        )
+    )
+
+
 def _speech_draft(municipio: str, zone: str, concerns: list[str], settings) -> dict:
     draft = None
     if settings.anthropic_api_key:
         try:
-            response = Anthropic(api_key=settings.anthropic_api_key).messages.create(
+            response = Anthropic(api_key=settings.anthropic_api_key, timeout=30.0, max_retries=1).messages.create(
                 model=settings.ai_model,
                 max_tokens=1200,
                 system=(
@@ -1091,7 +1167,8 @@ def _speech_draft(municipio: str, zone: str, concerns: list[str], settings) -> d
             logger.warning("Falha ao consultar API Anthropic para discurso: %s", exc)
             draft = None
 
-    if not isinstance(draft, dict):
+    por_ia = _rascunho_valido(draft)
+    if not por_ia:
         draft = {
             "hook_abertura": f"Comunidade de {municipio}, este é um rascunho para revisão do comité.",
             "tom_adotado": "Escuta e foco programático",
@@ -1105,6 +1182,8 @@ def _speech_draft(municipio: str, zone: str, concerns: list[str], settings) -> d
     for item in draft.get("compromissos_propostas", []):
         if not item.get("texto_proposta", "").startswith("[PROMESSA — REVISAR]"):
             item["texto_proposta"] = f"[PROMESSA — REVISAR] {item.get('texto_proposta', '')}".strip()
+    # Diz quem escreveu de facto: se a IA falhou, o texto é o heurístico.
+    draft["_modelo"] = settings.ai_model if por_ia else "heuristico_auditado_v1"
     return draft
 
 
@@ -1120,7 +1199,7 @@ def generate_speech(
     campaign = payload.campanha_id or UUID(user["campaign_id"])
     if str(campaign) != user["campaign_id"]:
         raise HTTPException(status_code=403, detail="A campanha não corresponde ao token autenticado.")
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -1141,17 +1220,25 @@ def generate_speech(
             concerns = connection.execute(
                 """
                 SELECT concern AS dor FROM visitas_terreno vt
-                JOIN locais_voto lv ON ST_DWithin(vt.localizacao, lv.localizacao, 4000)
                 CROSS JOIN LATERAL unnest(vt.dores_prioritarias) AS concern
-                WHERE lower(lv.municipio) = lower(%s) AND vt.campanha_id = %s
+                WHERE EXISTS (
+                    SELECT 1 FROM locais_voto lv
+                    WHERE lower(lv.municipio) = lower(%s)
+                      AND ST_DWithin(vt.localizacao, lv.localizacao, 4000)
+                ) AND vt.campanha_id = %s
                 GROUP BY concern ORDER BY count(*) DESC LIMIT 3
                 """,
                 (municipality, campaign),
             ).fetchall()
-            draft = _speech_draft(
-                municipality, territory["zona"] or "CAMPO_BATALHA",
-                [item["dor"] for item in concerns], request.app.state.settings,
-            )
+    # A chamada à IA pode demorar 30 s: fora da transacção para não prender uma ligação do pool.
+    draft = _speech_draft(
+        municipality, territory["zona"] or "CAMPO_BATALHA",
+        [item["dor"] for item in concerns], request.app.state.settings,
+    )
+    modelo = draft.pop("_modelo")
+    with ligacao(request) as connection:
+        with connection.transaction():
+            fixar_campanha(connection, campaign)
             row = connection.execute(
                 """
                 INSERT INTO discursos_campanha (
@@ -1165,7 +1252,7 @@ def generate_speech(
                 """,
                 (
                     campaign, municipality,
-                    request.app.state.settings.ai_model if request.app.state.settings.anthropic_api_key else "heuristico_auditado_v1",
+                    modelo,
                     draft["hook_abertura"], json.dumps(draft["compromissos_propostas"]),
                     draft["bloco_juventude"], json.dumps(draft["armadilhas_a_evitar"]),
                 ),
@@ -1176,8 +1263,8 @@ def generate_speech(
         "municipio": territory["municipio"],
         "provincia": territory["provincia"],
         "zonamento": territory["zona"],
-        "modelo_ia": request.app.state.settings.ai_model if request.app.state.settings.anthropic_api_key else "heuristico_auditado_v1",
-        "provedor": "anthropic" if request.app.state.settings.anthropic_api_key else "heuristico",
+        "modelo_ia": modelo,
+        "provedor": "heuristico" if modelo.startswith("heuristico") else "anthropic",
         "status_aprovacao": "RASCUNHO",
         **draft,
         "criado_em": row["criado_em"],
@@ -1192,7 +1279,7 @@ def update_speech_status(
     request: Request,
     user: Annotated[dict, Depends(ROLE_REVIEW)],
 ):
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -1219,7 +1306,7 @@ def update_speech_status(
 
 @router.get("/discursos/historico/{municipio}")
 def speech_history(municipio: str, request: Request, user: Annotated[dict, Depends(ROLE_REVIEW)]):
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         connection.execute(
             "SELECT set_config('app.current_campanha_id', %s, true)",
             (str(user["campaign_id"]),),
@@ -1239,7 +1326,7 @@ def speech_history(municipio: str, request: Request, user: Annotated[dict, Depen
 
 @router.get("/discurso-territorializado/{municipio}")
 def territorial_speech(municipio: str, request: Request, user: Annotated[dict, Depends(ROLE_REVIEW)]):
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         connection.execute(
             "SELECT set_config('app.current_campanha_id', %s, true)",
             (str(user["campaign_id"]),),
@@ -1261,7 +1348,7 @@ def territorial_speech(municipio: str, request: Request, user: Annotated[dict, D
         "sucesso": True,
         "municipio": municipio,
         "status_aprovacao": "RASCUNHO",
-        "modelo_ia_utilizado": request.app.state.settings.ai_model if request.app.state.settings.anthropic_api_key else "heuristico_auditado_v1",
+        "modelo_ia_utilizado": draft["_modelo"],
         "dados_eleitorais": {
             "total_eleitores": territory["eleitores"],
             "zonamento_predominante": territory["zona"],

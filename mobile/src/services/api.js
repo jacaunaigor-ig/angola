@@ -1,5 +1,4 @@
 import { offlineStorage } from './offlineStorage';
-import { outboxSync } from './outboxSync';
 import {
   API_BASE_URL as CONFIG_API,
   CAMPANHA_PADRAO_ID as CONFIG_CAMP,
@@ -21,6 +20,50 @@ async function authenticatedHeaders() {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
+
+function mensagemDeErro(corpo, status) {
+  const detalhe = corpo?.detail ?? corpo?.detalhes;
+  if (typeof detalhe === 'string') return detalhe;
+  return detalhe?.erro || corpo?.erro || `Erro HTTP ${status}`;
+}
+
+async function enviarVisitas(campanhaId, visitas, token) {
+  const response = await fetch(`${API_BASE_URL}/sincronizar-visitas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ campanha_id: campanhaId, visitas }),
+  });
+  const corpo = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const erro = new Error(mensagemDeErro(corpo, response.status));
+    erro.status = response.status;
+    throw erro;
+  }
+  if (!Array.isArray(corpo.ids_confirmados)) {
+    throw new Error('A API não confirmou os IDs sincronizados; os dados locais foram preservados.');
+  }
+  return corpo;
+}
+
+/**
+ * A API trata o lote de forma atómica: uma visita recusada (422/409) devolvia todas.
+ * Nesse caso divide-se o lote até isolar a visita com problema, e as restantes seguem.
+ */
+async function enviarIsolandoRecusadas(campanhaId, visitas, token) {
+  try {
+    const corpo = await enviarVisitas(campanhaId, visitas, token);
+    return { confirmados: corpo.ids_confirmados, recusadas: [] };
+  } catch (erro) {
+    if (erro.status !== 422 && erro.status !== 409) throw erro;
+    if (visitas.length === 1) return { confirmados: [], recusadas: [{ id: visitas[0].id, motivo: erro.message }] };
+    const meio = Math.ceil(visitas.length / 2);
+    const a = await enviarIsolandoRecusadas(campanhaId, visitas.slice(0, meio), token);
+    const b = await enviarIsolandoRecusadas(campanhaId, visitas.slice(meio), token);
+    return { confirmados: [...a.confirmados, ...b.confirmados], recusadas: [...a.recusadas, ...b.recusadas] };
+  }
+}
+
+let sincronizacaoEmCurso = null;
 
 export const apiService = {
   async autenticar(email, senha, campanhaId = CAMPANHA_PADRAO_ID) {
@@ -62,35 +105,14 @@ export const apiService = {
     } catch (error) {
       if (error.status === 401 || error.status === 403) throw error;
       console.warn(`[API] Falha ao obter dados do município ${municipio}, usando dados locais offline:`, error.message);
+      // Sem rede não há números: mostrar valores de exemplo levaria a decisões sobre dados inventados.
       return {
-        sucesso: true,
+        sucesso: false,
         offline: true,
         municipio,
-        indicador_risco: {
-          cor: '🟡',
-          status: 'CAMPO_BATALHA',
-          rotulo: 'Zona em Disputa (Estimativa Offline)',
-          descricao: 'Trabalho de campo em andamento; sincronize para dados consolidados.',
-        },
-        estrutura_eleitoral: {
-          total_assembleias: 12,
-          total_eleitores_aptos: 45000,
-          zonamento_base: { bastioes: 4, campos_batalha: 6, oposicao: 2 },
-        },
-        inteligencia_campo: {
-          total_visitas: 128,
-          sentimento: {
-            positivo: { total: 64, perc: 50 },
-            neutro: { total: 38, perc: 30 },
-            negativo: { total: 26, perc: 20 },
-          },
-          demografia_jovem: { total_18_35: 82, perc_juventude: 64 },
-          principais_dores: [
-            { dor: 'EMPREGO', frequencia: 48, percentual: 37.5 },
-            { dor: 'AGUA', frequencia: 42, percentual: 32.8 },
-            { dor: 'ENERGIA', frequencia: 31, percentual: 24.2 },
-          ],
-        },
+        indicador_risco: { cor: '⚪', status: 'SEM_DADOS', rotulo: 'Sem ligação: dados indisponíveis' },
+        estrutura_eleitoral: null,
+        inteligencia_campo: null,
       };
     }
   },
@@ -117,10 +139,20 @@ export const apiService = {
   },
 
   /**
-   * Dispara a varredura da fila SQLite e envia lotes para POST /api/visitas.
+   * Envia a fila SQLite para POST /api/sincronizar-visitas.
    * O status local só muda após HTTP 200 com confirmação do backend.
    */
-  async sincronizarFilaOffline(campanhaId = CAMPANHA_PADRAO_ID) {
+  sincronizarFilaOffline(campanhaId = CAMPANHA_PADRAO_ID) {
+    // Ecrã, temporizador e tarefa em segundo plano partilham o mesmo envio.
+    if (!sincronizacaoEmCurso) {
+      sincronizacaoEmCurso = this._sincronizarFila(campanhaId).finally(() => {
+        sincronizacaoEmCurso = null;
+      });
+    }
+    return sincronizacaoEmCurso;
+  },
+
+  async _sincronizarFila(campanhaId) {
     const fila = await offlineStorage.obterFilaVisitas();
     if (fila.length === 0) {
       return { sucesso: true, mensagem: 'Fila vazia. Nada a sincronizar.', total: 0 };
@@ -131,28 +163,7 @@ export const apiService = {
       if (!token) throw new Error('Autentique o dispositivo antes de sincronizar os dados.');
       const identity = await offlineStorage.obterIdentidade();
       const activeCampaignId = identity?.campanha_id || campanhaId;
-      const payload = {
-        campanha_id: activeCampaignId,
-        visitas: fila,
-      };
-
-      const response = await fetch(`${API_BASE_URL}/sincronizar-visitas`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const erroJson = await response.json().catch(() => ({}));
-        throw new Error(erroJson.detalhes || `Erro HTTP ${response.status}`);
-      }
-
-      const resultado = await response.json();
-
-      const idsConfirmados = resultado.ids_confirmados;
-      if (!Array.isArray(idsConfirmados)) {
-        throw new Error('A API não confirmou os IDs sincronizados; os dados locais foram preservados.');
-      }
+      const { confirmados: idsConfirmados, recusadas } = await enviarIsolandoRecusadas(activeCampaignId, fila, token);
 
       for (const visit of fila.filter((item) => idsConfirmados.includes(item.id))) {
         for (const evidence of visit.evidencias || []) {
@@ -180,9 +191,11 @@ export const apiService = {
       await offlineStorage.confirmarSincronizacao(idsConfirmados);
 
       return {
-        sucesso: true,
-        resumo: resultado.resumo,
+        sucesso: recusadas.length === 0,
+        erro: recusadas.length ? `${recusadas.length} visita(s) recusada(s): ${recusadas[0].motivo}` : undefined,
+        recusadas,
         total_sincronizadas: idsConfirmados.length,
+        total_pendentes: recusadas.length,
       };
     } catch (error) {
       console.error('[API Sync] Falha ao enviar fila para o servidor:', error.message);
@@ -192,7 +205,6 @@ export const apiService = {
         total_pendentes: fila.length,
       };
     }
-    return outboxSync.varrerESincronizar(campanhaId);
   },
 
   /**

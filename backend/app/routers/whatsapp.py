@@ -32,6 +32,7 @@ from war_room.canal_eleitor import (
     mascarar_telefone,
 )
 
+from ..database import obter_pool
 from ..security import bearer_scheme, current_user
 from ..settings import Settings, get_settings
 
@@ -60,7 +61,7 @@ def _marcar_visto(identificador: str) -> None:
 def _pool(request: Request | None):
     if request is None:
         return None
-    return getattr(request.app.state, "db_pool", None)
+    return obter_pool(request.app)
 
 
 def _memoria_permitida(request: Request | None) -> bool:
