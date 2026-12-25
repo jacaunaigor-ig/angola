@@ -3,6 +3,7 @@ from typing import Annotated
 import bcrypt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from ..database import obter_pool
 from ..demo import DEMO_USER, credenciais_de_demonstracao
 from ..schemas import LoginRequest
 from ..security import create_access_token, current_user
@@ -22,7 +23,7 @@ def _token_payload(user: dict, request: Request) -> dict:
 
 
 def _utilizador_na_base(request: Request, payload: LoginRequest):
-    pool = getattr(request.app.state, "db_pool", None)
+    pool = obter_pool(request.app)
     if pool is None:
         return None
     with pool.connection() as connection:

@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     whatsapp_access_token: str | None = None
     whatsapp_app_secret: str | None = None
     anthropic_api_key: str | None = None
-    ai_model: str = "claude-3-5-sonnet-20241022"
+    ai_model: str = "claude-sonnet-5-6"
     log_level: str = "INFO"
     otel_exporter_otlp_endpoint: str | None = None
 

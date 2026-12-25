@@ -24,6 +24,7 @@ services:
       - ./database/09_rls.sql:/docker-entrypoint-initdb.d/09_rls.sql:ro
       - ./database/10_ed25519.sql:/docker-entrypoint-initdb.d/10_ed25519.sql:ro
       - ./database/11_queixas.sql:/docker-entrypoint-initdb.d/11_queixas.sql:ro
+      - ./database/12_alinhar_visitas_api.sql:/docker-entrypoint-initdb.d/12_alinhar_visitas_api.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s

@@ -21,7 +21,6 @@ import { offlineStorage } from './src/services/offlineStorage';
 import { registerBackgroundSync } from './src/services/backgroundSync';
 import { apiService, CAMPANHA_PADRAO_ID } from './src/services/api';
 import { sqliteOutbox } from './src/services/sqliteOutbox';
-import { outboxSync } from './src/services/outboxSync';
 
 export default function App() {
   const [tabAtiva, setTabAtiva] = useState('MAPA'); // 'MAPA' | 'ATIVISTA' | 'DIAD'
@@ -68,7 +67,6 @@ export default function App() {
       });
 
     sqliteOutbox.inicializar().catch((e) => console.warn('[SQLite] Erro ao inicializar outbox:', e));
-    outboxSync.iniciar();
 
     registerBackgroundSync().catch((error) => {
       console.warn('[BackgroundSync] Tarefa não registada:', error.message);
@@ -83,7 +81,7 @@ export default function App() {
       if (state === 'active') refreshAndSync(true);
     });
 
-    const intervalSync = setInterval(() => refreshAndSync(false), 30000);
+    const intervalSync = setInterval(() => refreshAndSync(true), 30000);
     const intervalBadge = setInterval(async () => {
       const total = await offlineStorage.contarPendencias();
       setPendencias(total);
@@ -94,7 +92,6 @@ export default function App() {
       clearInterval(intervalBadge);
       networkSubscription.remove();
       appStateSubscription.remove();
-      outboxSync.parar();
     };
   }, []);
 

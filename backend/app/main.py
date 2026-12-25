@@ -1,4 +1,5 @@
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -69,6 +70,12 @@ def create_app(
             configured.database_pool_max_size,
         )
         app.state.db_pool = active_pool
+        if pool is None:
+            app.state.db_pool_factory = lambda: create_pool(
+                configured.database_url,
+                configured.database_pool_min_size,
+                configured.database_pool_max_size,
+            )
         db_ready = False
         try:
             active_pool.open(wait=True, timeout=configured.database_connect_timeout)
@@ -86,12 +93,13 @@ def create_app(
             except Exception:
                 pass
             app.state.db_pool = None
+            app.state.db_retry_at = time.monotonic() + 30
         app.state.db_ready = db_ready
         try:
             yield
         finally:
-            if db_ready:
-                active_pool.close()
+            if app.state.db_pool is not None:
+                app.state.db_pool.close()
 
     application = FastAPI(
         title=configured.app_name,

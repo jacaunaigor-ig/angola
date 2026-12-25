@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, Depends, File, Header, HTTPException, Query
 from fastapi.responses import FileResponse
 from psycopg.types.json import Jsonb
 
+from ..database import ligacao
 from ..schemas import PresignedUploadRequest, VisitsSyncRequest
 from ..security import require_roles
 from ..settings import Settings, get_settings
@@ -39,7 +40,7 @@ def synchronize_visits(
     inserted = 0
     review_count = 0
 
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -199,7 +200,7 @@ def list_visits(
         params.append(activist_id)
     query += " ORDER BY registado_em DESC LIMIT %s"
     params.append(limit)
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         connection.execute("SELECT set_config('app.current_campanha_id', %s, true)", (campaign_id,))
         rows = connection.execute(query, params).fetchall()
     return {"total": len(rows), "visitas": rows}
@@ -231,7 +232,7 @@ def upload_visit_evidence(
     content = b"".join(chunks)
     checksum = hashlib.sha256(content).hexdigest()
 
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -286,11 +287,16 @@ def invalidate_visit_batch(
     if not isinstance(uuids, list) or not uuids:
         raise HTTPException(status_code=400, detail="Informe o array 'uuids' do lote a invalidar.")
 
+    try:
+        ids = [str(UUID(str(u))) for u in uuids]
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="'uuids' deve conter só UUIDs válidos.") from exc
+
     motivo = str(body.get("motivo") or "LOTE_INVALIDADO_COORDENACAO")
     responsavel = str(user.get("email") or body.get("responsavel") or "coordenacao_war_room")
     motivo_registado = f"{motivo} · por {responsavel}"[:500]
 
-    with request.app.state.db_pool.connection() as connection:
+    with ligacao(request) as connection:
         with connection.transaction():
             connection.execute(
                 "SELECT set_config('app.current_campanha_id', %s, true)",
@@ -301,10 +307,10 @@ def invalidate_visit_batch(
                 UPDATE visitas_terreno
                 SET marcado_revisao_humana = TRUE,
                     motivo_revisao = %s
-                WHERE id = ANY(%s::uuid[])
+                WHERE id = ANY(%s::uuid[]) AND campanha_id = %s
                 RETURNING id
                 """,
-                (motivo_registado, [str(u) for u in uuids]),
+                (motivo_registado, ids, user["campaign_id"]),
             ).fetchall()
 
     return {
@@ -369,15 +375,22 @@ async def upload_binary_storage(
         raise HTTPException(status_code=409, detail="Evidência já enviada; os ficheiros são imutáveis.")
     destino.parent.mkdir(parents=True, exist_ok=True)
 
-    content = await request.body()
+    # Lê aos poucos e pára no limite: request.body() guardaria em memória um envio de qualquer tamanho.
+    recebido = bytearray()
+    async for parte in request.stream():
+        recebido.extend(parte)
+        if len(recebido) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="O arquivo excede o limite máximo de 5 MB.")
+    content = bytes(recebido)
     if not content:
         raise HTTPException(status_code=400, detail="Corpo vazio.")
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="O arquivo excede o limite máximo de 5 MB.")
 
     digest = hashlib.sha256(content).hexdigest()
-    with open(destino, "wb") as f:
-        f.write(content)
+    try:
+        with open(destino, "xb") as f:
+            f.write(content)
+    except FileExistsError as exc:
+        raise HTTPException(status_code=409, detail="Evidência já enviada; os ficheiros são imutáveis.") from exc
 
     return {
         "sucesso": True,

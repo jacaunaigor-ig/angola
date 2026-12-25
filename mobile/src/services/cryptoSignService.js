@@ -31,6 +31,26 @@ function fromHex(hexString) {
   return bytes;
 }
 
+const ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+export function base64ParaBytes(texto) {
+  const limpo = texto.replace(/[^A-Za-z0-9+/]/g, '');
+  const bytes = new Uint8Array(Math.floor((limpo.length * 3) / 4));
+  let acumulado = 0;
+  let bits = 0;
+  let pos = 0;
+  for (let i = 0; i < limpo.length; i += 1) {
+    acumulado = ((acumulado << 6) | ALFABETO.indexOf(limpo[i])) & 0xffffff;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes[pos] = (acumulado >> bits) & 0xff;
+      pos += 1;
+    }
+  }
+  return bytes;
+}
+
 export const cryptoSignService = {
   /**
    * Obtém o par de chaves Ed25519 do fiscal ou gera um novo par no primeiro uso.
@@ -117,33 +137,13 @@ export const cryptoSignService = {
   },
 
   /**
-   * Calcula o hash SHA-256 real de uma imagem ou string base64.
+   * SHA-256 dos bytes da fotografia, igual ao que a API calcula ao recebê-la.
+   * Se o ficheiro não puder ser lido, falha: um hash inventado anularia a prova.
    */
-  async calcularHashFotoAta(conteudoOuUri) {
-    if (!conteudoOuUri) {
-      return '';
-    }
-
-    try {
-      if (conteudoOuUri.startsWith('file://') || conteudoOuUri.startsWith('/')) {
-        const fileContent = await FileSystem.readAsStringAsync(conteudoOuUri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-        return await Crypto.digestStringAsync(
-          Crypto.CryptoDigestAlgorithm.SHA256,
-          fileContent
-        );
-      }
-      return await Crypto.digestStringAsync(
-        Crypto.CryptoDigestAlgorithm.SHA256,
-        conteudoOuUri
-      );
-    } catch {
-      // Fallback determinístico caso o arquivo não seja legível no simulador
-      return await Crypto.digestStringAsync(
-        Crypto.CryptoDigestAlgorithm.SHA256,
-        `MOCK_ATA_${conteudoOuUri}_${Date.now()}`
-      );
-    }
+  async calcularHashFotoAta(uri) {
+    if (!uri) throw new Error('Fotografia da ata em falta.');
+    const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+    const resumo = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, base64ParaBytes(base64));
+    return toHex(new Uint8Array(resumo));
   },
 };

@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3001/api';
+const API_BASE_URL = 'http://localhost:8000/api';
 const CAMPANHA_PADRAO_ID = 'a0000000-0000-0000-0000-000000000001';
 const ATIVISTA_PADRAO_ID = 'b0000000-0000-0000-0000-000000000001';
 

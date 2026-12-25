@@ -2,6 +2,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from psycopg import Error
 
+from ..database import obter_pool
+
 router = APIRouter(tags=["health"])
 
 
@@ -12,7 +14,7 @@ def liveness():
 
 @router.get("/health/ready")
 def readiness(request: Request):
-    pool = request.app.state.db_pool
+    pool = obter_pool(request.app)
     if pool is None:
         return JSONResponse(status_code=503, content={"status": "NOT_READY", "database": "DISCONNECTED"})
     try:
